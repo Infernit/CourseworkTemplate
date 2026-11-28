@@ -18,8 +18,92 @@ int main()
 		(unsigned)GameParameters::windowHeight }),
 		"Cabard");
 
-	system.render(window);
+	// State machine?
+
+	// START
+
+	sf::Event event;
+
+	// Render bg colour
+	window.clear(sf::Color(0, 0, 0));
+
+	// Render and draw game name
+	sf::Text txt;
+	txt.setFont(GameParameters::font);
+	txt.setCharacterSize(32);
+	txt.setPosition(Board::gridToPixels(9, 2));
+	txt.setColor(sf::Color(255, 255, 255));
+	txt.setString("CABARD");
+	window.draw(txt);
+
+	// Render pvp start button
+	sf::RectangleShape startButton;
+	startButton.setPosition(Board::gridToPixels(16, 4));
+	startButton.setSize(Board::gridToPixels(5, 2));
+	startButton.setFillColor(sf::Color::Red);
+	window.draw(startButton);
+
+	// Text on start button
+	sf::Text buttonTxt;
+	buttonTxt.setFont(GameParameters::font);
+	buttonTxt.setCharacterSize(16);
+	buttonTxt.setPosition(Board::gridToPixels(16, 5));
+	buttonTxt.setColor(sf::Color(255, 255, 255));
+	buttonTxt.setString("Start PvP");
+	window.draw(buttonTxt);
+
+	// Render ai start button
+	sf::RectangleShape startButtonAi;
+	startButton.setPosition(Board::gridToPixels(3, 4));
+	startButton.setSize(Board::gridToPixels(5, 2));
+	startButton.setFillColor(sf::Color::Blue);
+	window.draw(startButton);
+
+	// Render ai start button
+	sf::Text buttonTxtAi;
+	buttonTxt.setFont(GameParameters::font);
+	buttonTxt.setCharacterSize(16);
+	buttonTxt.setPosition(Board::gridToPixels(3, 5));
+	buttonTxt.setColor(sf::Color(255, 255, 255));
+	buttonTxt.setString("Start Ai");
+	window.draw(buttonTxt);
+
 	window.display();
+
+	while (window.pollEvent(event)) {
+
+		sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+
+		if (event.type == sf::Event::Closed) {
+			window.close();
+		}
+
+		if (event.type == sf::Event::MouseButtonPressed) {
+
+			if (event.mouseButton.button == sf::Mouse::Left) {
+
+				if (startButton.getGlobalBounds().contains(
+					static_cast<float>(mousePos.x),
+					static_cast<float>(mousePos.y))) {
+					// clear window
+					window.clear();
+					// current code structure
+					system.render(window);
+					// Stuck ?
+					break;
+				}
+
+				else if (startButtonAi.getGlobalBounds().contains(
+					static_cast<float>(mousePos.x),
+					static_cast<float>(mousePos.y))) {
+					// NYI
+				}
+
+			}
+
+		}
+
+	}
 
 	while (window.isOpen()) {
 		system.update(0.f, window);
