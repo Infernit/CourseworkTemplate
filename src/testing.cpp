@@ -136,6 +136,7 @@ void Testing::testing_effects_stuff() {
 }
 
 void Testing::mockup_round() {
+	/*
 	//Initialise Game System
 	GameSystem system;
 	system.init();
@@ -237,7 +238,7 @@ void Testing::mockup_round() {
 		window.display();
 
 	}
-	*/
+	
 	Player* player = player1;
 	Player* opponent = player2;
 
@@ -309,7 +310,7 @@ void Testing::mockup_round() {
 							<< "'S TURN"
 							<< std::endl
 							<< std::endl;
-						*/
+						
 
 						//Fill players hand from deck
 						player->fillHand();
@@ -325,7 +326,7 @@ void Testing::mockup_round() {
 						Card jackOfSpades(spadesSuit, 13);
 						//player->setCurrentEnergy(12);
 						player->forceCardIntoHand(jackOfSpades);
-						*/
+						
 
 						board.placeCardsOnBoard(player1, player2, window);
 						window.display();
@@ -360,7 +361,7 @@ void Testing::mockup_round() {
 									<< params::suitNames[player->getHand()[i].getCardSuit().getSuitName()]
 									<< std::endl;
 							}
-							*/
+							
 
 							std::cout << "0: Manually End Turn" << std::endl;
 
@@ -381,16 +382,16 @@ void Testing::mockup_round() {
 
 							}
 
-							/*
+							
 							//Get user input
 							std::cout
 								<< std::endl
 								<< "Pick card to play: ";
 							int num;
 							std::cin >> num;
-							*/
+							
 
-							/*
+							
 							//Try play card based on user input
 							if (num == 0) {
 								break;
@@ -402,7 +403,7 @@ void Testing::mockup_round() {
 									<< std::endl
 									<< std::endl;
 							}
-							*/
+							
 						}
 
 						//Play cards on board
@@ -480,11 +481,11 @@ void Testing::mockup_round() {
 
 						board.resetDamageDebuffs(player);
 
-						/*
+						
 						if (params::startingEnergy < 10) {
 							params::startingEnergy++;
 						}
-						*/
+						
 						if (system.getTurn() == 2 && !system.getSkipTurn()) {
 
 							// Turn number and energy increase together
@@ -515,7 +516,7 @@ void Testing::mockup_round() {
 				}
 
 			}
-			/*
+			
 
 			if (event.type == sf::Event::Closed) {
 				window.close();
@@ -525,7 +526,7 @@ void Testing::mockup_round() {
 			//Outmost loop, loops until a player dies.
 			while (player1->getHealth() > 0 && player2->getHealth() > 0) {
 
-				/*
+				
 				std::cout
 					<< std::endl
 					<< "ROUND "
@@ -594,9 +595,10 @@ void Testing::mockup_round() {
 				}
 				
 			}
-			*/
+			
 		}
 
 	}
+	*/
 
 }

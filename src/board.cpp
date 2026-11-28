@@ -271,24 +271,37 @@ bool Board::playCard(Player* player, Player* opponent, Card& card) {
 			card.setIsUsable(false);
 			//Add card to board.
 			cards->push_back(card);
-			//Remove card from hand.
-			player->removeHandCard(card);
 			//Reduce player energy by card cost.
 			player->setCurrentEnergy(player->getCurrentEnergy() - card.getCardEnergyCost());
+			//Remove card from hand.
+			player->removeHandCard(card);
+
 			//Card played successfully.
 			return true;
 		}
 	}
 
+	// Otherwise card was not played.
+	return false;
+}
+
+bool Board::playCard(Player* player, Player* opponent, Card& card, Card& target) {
+	//Don't let the card be played if the player doesn't have enough energy.
+	if (player->getCurrentEnergy() < card.getCardEnergyCost()) {
+		return false;
+	}
+
 	// Cards that are played straight from the hand.
-	else {
+	if (card.getCardSuit().getSuitName() == diamonds || card.getCardSuit().getSuitName() == spades) {
 		// Try to play the card.
-		if (playCardRankAndSuit(player, opponent, card)) {
+		if (playCardRankAndSuit(player, opponent, card, target)) {
 			//If succeeds remove card from hand and reduce player energy by card cost.
+			player->setCurrentEnergy(player->getCurrentEnergy() - card.getCardEnergyCost());
+
 			player->removeHandCard(card);
 			// Then add to graveyard
 			player->addToGraveyard(card);
-			player->setCurrentEnergy(player->getCurrentEnergy() - card.getCardEnergyCost());
+			
 			// Card played successfully.
 			return true;
 		}
@@ -384,7 +397,52 @@ bool Board::getIsEnemyAttackable(Player* player) {
 	return attackable;
 }
 
-bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card) {
+bool Board::getCardHasTarget(Player* player, Card* card)
+{
+	//Card cannot be played if they don't have enough energy.
+	if (player->getCurrentEnergy() < card->getCardEnergyCost()) {
+		return false;
+	}
+
+	//Cards that are played to the board before being used.
+	if (getCardCanBePlayedOnBoard(card)) {
+		std::vector<Card>* cards;
+
+		cards = &getFriendlyCards(player);
+
+		//Check if board size is less than limit.
+		if (cards->size() < GameParameters::boardSize) {
+			//If so there is space to play it.
+			return true;
+		}
+	}
+
+	// Cards that are played straight from the hand.
+	else {
+		std::vector<Card>* cards;
+
+		//Get friendly cards if diamond, enemy cards if spades
+		cards = (card->getCardSuit().getSuitName() == diamonds ? &getFriendlyCards(player) : &getEnemyCards(player));
+
+		//Check if there is any card to apply to
+		if (cards->size() > 0) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool Board::getCardCanBePlayedOnBoard(Card* card)
+{
+	if(card->getCardSuit().getSuitName() == clubs || card->getCardSuit().getSuitName() == hearts){
+		return true;
+	}
+
+	return false;
+}
+
+bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Card& target) {
 	switch (card.getCardRank()) {
 		// Ace
 		case 1:
@@ -411,14 +469,14 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card) {
 					//tryPlayCardToEffectable(player, opponent, card);
 					if (!aceHasCapturedCard(player)) {
 						card.setIsUsable(false);
-						return tryPlayCardToEffectable(player, opponent, card);
+						return tryPlayCardToEffectable(player, opponent, card, target);
 					}
 					break;
 				case spades:
 					// 11 Ace - Instakills anything it is applied to.
 					effect = Effect(false, damage, 2000.f);
 					card.setEffect(effect);
-					return tryPlayCardToEffectable(player, opponent, card);
+					return tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case diamonds:
 					// 11 Ace - Fully restore energy plus gain an extra 11.
@@ -432,7 +490,7 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card) {
 			}
 			
 			else {
-				return tryPlayCardToEffectable(player, opponent, card);
+				return tryPlayCardToEffectable(player, opponent, card, target);
 			}
 
 			break;
@@ -441,11 +499,11 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card) {
 			switch (card.getCardSuit().getSuitName()) {
 				case hearts:
 					// effect handled elsewhere
-					tryPlayCardToEffectable(player, opponent, card);
+					tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case clubs:
 					// damage between 5 and 20
-					tryPlayCardToEffectable(player, opponent, card);
+					tryPlayCardToEffectable(player, opponent, card, target);
 					card.generateJackDamage();
 					break;
 				case spades:
@@ -521,7 +579,7 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card) {
 				case clubs:
 					// King - Has 40 health instead of 20. Deals 5 damage instead of 10.
 					// Should be in card / hardcoded
-					return tryPlayCardToEffectable(player, opponent, card);
+					return tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case spades:
 					// King - Skips the opponent’s next turn.
@@ -546,14 +604,13 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card) {
 
 			//IF NORMAL CARD
 		default:
-			return tryPlayCardToEffectable(player, opponent, card);
+			return tryPlayCardToEffectable(player, opponent, card, target);
 			break;
 		}
-
 	return false;
 }
 
-bool Board::tryPlayCardToEffectable(Player* player, Player* opponent, Card& card) {
+bool Board::tryPlayCardToEffectable(Player* player, Player* opponent, Card& card, Card& target) {
 	
 	std::vector<Card>* cardsToApplyTo;
 	Player* playerToApplyTo;
@@ -592,62 +649,21 @@ bool Board::tryPlayCardToEffectable(Player* player, Player* opponent, Card& card
 		playerToApplyTo = player;
 	}
 
-	//Flag lowered by default.
-	bool canHaveZeroElements = false;
+	// Make sure card exists as in the target cards.
+	for (int i = 0; i < cardsToApplyTo->size(); i++) {
+		// If card does exist, play the card.
+		if (&cardsToApplyTo->at(i) == &target) {
+			// If card is an ace of clubs do the capturing stuff.
+			if (card.getCardRank() == 1 && card.getCardSuit().getSuitName() == clubs && GameSystem::getMaxEnergy() >= 11) {
+				return aceCaptureCard(player, &target);
+			}
 
-	//If opponent is attackable, and card is a club, opposing player is a target. Last bit is to prevent the ace of clubs trying to capture the player.
-	if (getIsEnemyAttackable(player) && card.getCardSuit().getSuitName() == clubs && !kingOfHeartsPresentOnEnemyBoard && (card.getCardRank() != 1 && GameSystem::getMaxEnergy() < 11)) {
-		std::cout
-			<< "0: Opposing Player"
-			<< std::endl;
-		canHaveZeroElements = true;
-	}
-	//If card is a heart, current player is a target.
-	else if (card.getCardSuit().getSuitName() == hearts && card.getCardRank() <= 10) {
-		std::cout
-			<< "0: Yourself"
-			<< std::endl;
-		canHaveZeroElements = true;
-	}
-
-	//No cards or players to apply to. Exit as failed to play.
-	if (cardsToApplyTo->size() == 0 && !canHaveZeroElements) {
-		return false;
-	}
-
-	//Prints out a list of cards that effect can be applied to.
-	for (Card card1 : *cardsToApplyTo) {
-		if (!(!card1.getIsHealable() && !card1.getCaptured() && card.getCardSuit().getSuitName() == hearts)) {
-			std::cout
-				<< index
-				<< ": "
-				<< GameParameters::cardNames[card1.getCardRank()]
-				<< " of "
-				<< GameParameters::suitNames[card1.getCardSuit().getSuitName()]
-				<< std::endl;
-			index++;
+			//Attempt to apply effect.
+			return card.applyCardEffect(&target);
 		}
 	}
 
-	//Allow player to choose card / player to apply effect to.
-	std::cout << "Pick card to effect: ";
-	int num;
-	std::cin >> num;
-
-	//Apply card to target card.
-	if (num <= cardsToApplyTo->size() && num > 0) {
-		if (card.getCardRank() == 1 && card.getCardSuit().getSuitName() == clubs && GameSystem::getMaxEnergy() >= 11) {
-			return aceCaptureCard(player, &(*cardsToApplyTo)[num - 1]);
-		}
-
-		//Attempt to apply effect.
-		return card.applyCardEffect(&(*cardsToApplyTo)[num - 1]);
-	}
-	//If not one of the numbers just assume it's 0 (not really bothering with proper validation) and effect the player instead.
-	else {
-		//Attempt to apply effect.
-		return card.applyCardEffect(playerToApplyTo);
-	}
+	return false;
 }
 
 bool Board::jackSpadeEffectable(Player* opponent) {
@@ -1094,7 +1110,12 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 	//New system trial code
 	// Player 2 healthbar space
 
-	
+	_playerHandTiles[1] = {};
+	_playerHandTiles[2] = {};
+	_playerBoardTiles[1] = {};
+	_playerBoardTiles[2] = {};
+	_playerGraveyardTiles[1] = {};
+	_playerGraveyardTiles[2] = {};
 
 	Player* p;
 	std::vector<int> limits = { 
@@ -1313,7 +1334,8 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 
 	if (dragged != nullptr) {
 		sf::Sprite s = dragged->getCardSpriteVal();
-		s.setPosition(sf::Mouse::getPosition(window).x, sf::Mouse::getPosition(window).y);
+		//Middle of the card will be where the mouse is until released
+		s.setPosition(sf::Mouse::getPosition(window).x - (GameParameters::tileWidth / 2), sf::Mouse::getPosition(window).y - (GameParameters::tileHeight / 2));
 
 		dragged->setCardSprite(s);
 		window.draw(dragged->getCardSpriteVal());

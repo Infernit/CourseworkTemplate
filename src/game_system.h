@@ -70,4 +70,5 @@ private:
 	Card* _cardBeingDragged;
 	sf::Sprite* _cardSpriteBeingDragged;
 	Tile* _tileBeingDragged;
+	std::vector<Card>* _cardDraggedFrom;
 };

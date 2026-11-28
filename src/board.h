@@ -51,6 +51,8 @@ public:
 	/// <returns>True if succeeded, false if failed.</returns>
 	bool playCard(Player* player, Player* opponent, Card& card);
 
+	bool playCard(Player* player, Player* opponent, Card& card, Card& target);
+
 	bool effectEnemyKingOfHearts(Player* player, Effect effect);
 
 	/// <summary>
@@ -76,12 +78,16 @@ public:
 	/// <returns>True if player has no clubs on their board, otherwise false.</returns>
 	bool getIsEnemyAttackable(Player* player);
 
+	bool getCardHasTarget(Player* player, Card* card);
+
+	bool getCardCanBePlayedOnBoard(Card* card);
+
 	/// <summary>
 	/// Erases any cards on the board from either player that are dead.
 	/// </summary>
 	void removeDeadCards();
 
-	bool playCardRankAndSuit(Player* player, Player* opponent, Card& card);
+	bool playCardRankAndSuit(Player* player, Player* opponent, Card& card, Card& target);
 
 	/// <summary>
 	/// Tries to apply the effect of a card to an effectable target.
@@ -90,7 +96,7 @@ public:
 	/// <param name="opponent">Opponent of player who played the card.</param>
 	/// <param name="card">Reference to card played.</param>
 	/// <returns>True if card was played, otherwise false.</returns>
-	bool tryPlayCardToEffectable(Player* player, Player* opponent, Card& card);
+	bool tryPlayCardToEffectable(Player* player, Player* opponent, Card& card, Card& target);
 	bool jackSpadeEffectable(Player* opponent);
 	bool jackDiamondEffectable(Player* player);
 	

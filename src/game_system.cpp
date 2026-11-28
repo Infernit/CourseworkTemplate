@@ -46,6 +46,8 @@ void GameSystem::init() {
 	_skipNextTurn = false;
 
 	_draggingCard = false;
+	_cardBeingDragged = nullptr;
+	_cardDraggedFrom = nullptr;
 }
 
 // Instantiates player1 & player2
@@ -89,67 +91,59 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 								static_cast<float>(mousePos.x),
 								static_cast<float>(mousePos.y))) {
 
+								if (_turn != j) {
+									break;
+								}
+
 								switch (i) {
 								case 0:
-									_cardBeingDragged = &(j == 1 ?
-										_player1.get()->getHandRef()[k] :
-										_player2.get()->getHandRef()[k]);
+									_cardDraggedFrom = &(j == 1 ?
+										_player1.get()->getHandRef() :
+										_player2.get()->getHandRef());
+
+									// Make sure the element at index k exists
+									if (_cardDraggedFrom->size() > k) {
+										// Don't let the player drag cards that can't be used
+										if (_board.get()->getCardHasTarget(
+											(j == 1 ? _player1.get() : _player2.get()),
+											&_cardDraggedFrom->at(k))) {
+											_cardBeingDragged = &_cardDraggedFrom->at(k);
+										}
+									}
+									
 									break;
 								case 1:
-									_cardBeingDragged = &(j == 1 ?
-										_board.get()->getFriendlyCards(_player1.get())[k] :
-										_board.get()->getFriendlyCards(_player2.get())[k]);
+									_cardDraggedFrom = &(j == 1 ?
+										_board.get()->getFriendlyCards(_player1.get()) :
+										_board.get()->getFriendlyCards(_player2.get()));
+
+									// Make sure the element at index k exists
+									if (_cardDraggedFrom->size() > k) {
+										// Don't let the player drag cards that can't be used
+										if (_cardDraggedFrom->at(k).getIsUsable()) {
+											_cardBeingDragged = &_cardDraggedFrom->at(k);
+										}
+									}
 									break;
 								case 2:
-									_cardBeingDragged = &(j == 1 ?
-										_board.get()->getFriendlyGraveyardCards(_player1.get())[k] :
-										_board.get()->getFriendlyGraveyardCards(_player2.get())[k]);
+									_cardDraggedFrom = &(j == 1 ?
+										_board.get()->getFriendlyGraveyardCards(_player1.get()) :
+										_board.get()->getFriendlyGraveyardCards(_player2.get()));
+
+									if (_cardDraggedFrom->size() > k) {
+										//just don't allow this for now
+										//_cardBeingDragged = &_cardDraggedFrom->at(k);
+									}
 									break;
 								}
 
-								std::cout
-									<< "Picked Up: "
-									<< GameParameters::cardNames[_cardBeingDragged->getCardRank()]
-									<< " of "
-									<< GameParameters::suitNames[_cardBeingDragged->getCardSuit().getSuitName()]
-									<< std::endl;
-
-
-								std::cout 
-									<< "Mouse Pressed in Tile: (" 
-									<< mapsToCheck[i]->at(j)[k].getX() 
-									<< "," 
-									<< mapsToCheck[i]->at(j)[k].getY() 
-									<< ")" 
-									<< std::endl;
-
-								std::string temp = "";
-
-								if (i == 0) {
-									temp = "Hand";
-								}
-								else if (i == 1) {
-									temp = "Board";
-								}
-								else {
-									temp = "Graveyard";
+								if (_cardBeingDragged != nullptr) {
+									_draggingCard = true;
+									_cardSpriteBeingDragged = mapsToCheck[i]->at(j)[k].getCardSpriteRef();
+									_tileBeingDragged = &mapsToCheck[i]->at(j)[k];
+									mapsToCheck[i]->at(j)[k].setBeingDragged(true);
 								}
 
-
-								std::cout
-									<< "This translates to: "
-									<< std::endl
-									<< "Player "
-									<< j
-									<< "'s "
-									<< temp
-									<< "."
-									<< std::endl;
-
-								_draggingCard = true;
-								_cardSpriteBeingDragged = mapsToCheck[i]->at(j)[k].getCardSpriteRef();
-								_tileBeingDragged = &mapsToCheck[i]->at(j)[k];
-								mapsToCheck[i]->at(j)[k].setBeingDragged(true);
 								break;
 							}
 						}
@@ -164,12 +158,14 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 			if (event.mouseButton.button == sf::Mouse::Left) {
 
 				// Put card back where it came from (just default for now)
-				_tileBeingDragged->setBeingDragged(false);
-				_cardSpriteBeingDragged->setPosition(
-					_tileBeingDragged->getX() * (GameParameters::tileWidth + GameParameters::cardDescBarWidth),
-					_tileBeingDragged->getY() * GameParameters::tileHeight + GameParameters::healthBarHeight);
-				_board.get()->renderBoard(_player1.get(), _player2.get(), window);
-				window.display();
+				if (_cardBeingDragged != nullptr) {
+					_tileBeingDragged->setBeingDragged(false);
+					_cardSpriteBeingDragged->setPosition(
+						_tileBeingDragged->getX() * (GameParameters::tileWidth + GameParameters::cardDescBarWidth),
+						_tileBeingDragged->getY() * GameParameters::tileHeight + GameParameters::healthBarHeight);
+					_board.get()->renderBoard(_player1.get(), _player2.get(), window);
+					window.display();
+				}
 
 				std::vector<std::map<int, std::vector<Tile>>*> mapsToCheck = _board.get()->getTileMaps();
 
@@ -179,36 +175,67 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 							if (mapsToCheck[i]->at(j)[k].getShape().getGlobalBounds().contains(
 								static_cast<float>(mousePos.x),
 								static_cast<float>(mousePos.y)) && _draggingCard) {
-								std::cout
-									<< "Mouse Released in Tile: ("
-									<< mapsToCheck[i]->at(j)[k].getX()
-									<< ","
-									<< mapsToCheck[i]->at(j)[k].getY()
-									<< ")"
-									<< std::endl;
 
-								std::string temp = "";
+								for (int p = 1; p < 3; p++) {
 
-								if (i == 0) {
-									temp = "Hand";
-								}
-								else if (i == 1) {
-									temp = "Board";
-								}
-								else {
-									temp = "Graveyard";
-								}
-									
+									if (_turn != p) {
+										break;
+									}
 
-								std::cout
-									<< "This translates to: "
-									<< std::endl
-									<< "Player "
-									<< j
-									<< "'s "
-									<< temp
-									<< "."
-									<< std::endl;
+									Player* player;
+									Player* opponent;
+
+									if (p == 1) {
+										player = _player1.get();
+										opponent = _player2.get();
+									}
+									else {
+										player = _player2.get();
+										opponent = _player1.get();
+									}
+
+									//Card was dragged from hand.
+									if (_cardDraggedFrom == &player->getHandRef()) {
+										//Translates to player board. Make sure it's a heart or club.
+										if (i == 1 && j == p && _board.get()->getCardCanBePlayedOnBoard(_cardBeingDragged)) {
+											if (_board.get()->playCard(player, opponent, *_cardBeingDragged)) {
+												render(window);
+												window.display();
+											}
+										}
+										//Translates to player board. (For diamonds).
+										else if (i == 1 && j == p && _board.get()->getCardHasTarget(player, _cardBeingDragged)) {
+											//Tries to play card to the card the dragged card is held over.
+											if (_board.get()->playCard(
+												player,
+												opponent,
+												*_cardBeingDragged,
+												_board.get()->getFriendlyCards(player)[k])) {
+
+												render(window);
+												window.display();
+											}
+										}
+										//Translates to opponent board. (For spades).
+										else if (i == 1 && (p == 1 ? j == 2 : j == 1) && _board.get()->getCardHasTarget(player, _cardBeingDragged)) {
+											//Tries to play card to the card the dragged card is held over.
+											if (_board.get()->playCard(
+												player,
+												opponent,
+												*_cardBeingDragged,
+												_board.get()->getEnemyCards(player)[k])) {
+
+												render(window);
+												window.display();
+											}
+										}
+
+										std::cout 
+											<< "Dragged from hand " 
+											<< p
+											<< std::endl;
+									}
+								}
 
 								// Do check for if dragged card can be where it was dragged to
 
@@ -223,6 +250,8 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 				}
 
 				_draggingCard = false;
+				_cardBeingDragged = nullptr;
+				_cardDraggedFrom = nullptr;
 
 				/*
 				std::cout << "MOUSE RELEASE\n";
