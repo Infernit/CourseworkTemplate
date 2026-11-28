@@ -91,6 +91,9 @@ struct GameParameters {
 	/// </summary>
 	static sf::Sprite club;
 
+	static sf::RectangleShape p1EndTurnButton;
+	static sf::RectangleShape p2EndTurnButton;
+
 	/// <summary>
 	/// Width (in px) of a card tile (not including cardDescBarWidth) (currently 33).
 	/// </summary>

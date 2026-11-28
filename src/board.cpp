@@ -94,6 +94,15 @@ Board::Board(GameSystem* system)  {
 		sf::Vector2i(4, 4)));
 	GameParameters::heart = temp;
 
+	sf::RectangleShape endTurnButton;
+	endTurnButton.setPosition(Board::gridToPixels(20, 5));
+	endTurnButton.setSize(Board::gridToPixels(2, 1));
+	endTurnButton.setFillColor(sf::Color::Red);
+	GameParameters::p1EndTurnButton = endTurnButton;
+
+	endTurnButton.setPosition(Board::gridToPixels(20, 1));
+	GameParameters::p2EndTurnButton = endTurnButton;
+
 	/*
     bool draggingCard = false;
     
@@ -431,6 +440,18 @@ bool Board::getCardHasTarget(Player* player, Card* card)
 	}
 
 	return false;
+}
+
+bool Board::getCardHasTargetNoEnergyReq(Player* player, Card* card)
+{
+	std::vector<Card>* cards;
+
+	//Get friendly cards if diamond, enemy cards if spades
+	cards = (card->getCardSuit().getSuitName() == hearts ? &getFriendlyCards(player) : &getEnemyCards(player));
+
+	if (cards->size() > 0) {
+		return true;
+	}
 }
 
 bool Board::getCardCanBePlayedOnBoard(Card* card)
@@ -1166,9 +1187,24 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 				txt.setFont(GameParameters::font);
 				txt.setCharacterSize(4);
 
+				//otherwise just show the back of the card the represent an "empty" board spot (can just not render maybe)
+				if (p->getPlayerNumber() != GameParameters::turnNumber && k == 0 && j < currentCards[k].size()) {
+					s = sf::Sprite(GameParameters::spritesheet);
+
+					s.setTextureRect(
+						sf::IntRect(
+							sf::Vector2i(
+								(13) * GameParameters::tileWidth,
+								(0) * GameParameters::tileHeight),
+							sf::Vector2i(
+								GameParameters::tileWidth,
+								GameParameters::tileHeight)));
+					tile.setOccupied(true);
+				}
+
 				//cut card if exists
 				//only do this if there is a card in that hand slot
-				if (j < currentCards[k].size()) {
+				else if (j < currentCards[k].size()) {
 					//cut card
 					s = cutCard(currentCards[k][j]);
 					tile.setOccupied(true);
@@ -1236,19 +1272,8 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 
 				}
 
-				//otherwise just show the back of the card the represent an "empty" board spot (can just not render maybe)
 				else {
-					s = sf::Sprite(GameParameters::spritesheet);
-					
-					s.setTextureRect(
-						sf::IntRect(
-							sf::Vector2i(
-								(13) * GameParameters::tileWidth,
-								(0) * GameParameters::tileHeight),
-							sf::Vector2i(
-								GameParameters::tileWidth,
-								GameParameters::tileHeight)));
-					tile.setOccupied(false);
+					s = sf::Sprite();
 				}
 
 				s.setPosition(tile.getX() * (GameParameters::tileWidth + GameParameters::cardDescBarWidth),
@@ -1305,11 +1330,39 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 	window.draw(healthbarPlayer1);
 
 	// End turn button
-	sf::RectangleShape endTurnButton;
-	endTurnButton.setPosition(Board::gridToPixels(12, 1));
-	endTurnButton.setSize(Board::gridToPixels(1, 1));
-	endTurnButton.setFillColor(sf::Color::Red);
-	window.draw(endTurnButton);
+	if (GameParameters::turnNumber == 1) {
+		GameParameters::p1EndTurnButton.setFillColor(sf::Color::Red);
+		GameParameters::p2EndTurnButton.setFillColor(sf::Color(100, 100, 100, 255));
+	}
+	else {
+		GameParameters::p2EndTurnButton.setFillColor(sf::Color::Red);
+		GameParameters::p1EndTurnButton.setFillColor(sf::Color(100, 100, 100, 255));
+	}
+
+	window.draw(GameParameters::p1EndTurnButton);
+	window.draw(GameParameters::p2EndTurnButton);
+
+	// Text on screen to show turn number and energy
+	sf::Text turnNumberText;
+	turnNumberText.setFont(GameParameters::font);
+	turnNumberText.setCharacterSize(12);
+	turnNumberText.setString("Turn: " + std::to_string(GameParameters::turnNumber));
+	// Just dummy values for now, see how it looks
+	turnNumberText.setPosition(Board::gridToPixels(12, 5));
+	window.draw(turnNumberText);
+
+	sf::Text energyText;
+	energyText.setFont(GameParameters::font);
+	energyText.setCharacterSize(12);
+	energyText.setString("Energy: " + std::to_string(p1->getCurrentEnergy()));
+	// Just dummy values for now, see how it looks
+	energyText.setPosition(Board::gridToPixels(12, 6));
+	window.draw(energyText);
+
+	energyText.setString("Energy: " + std::to_string(p2->getCurrentEnergy()));
+	// Just dummy values for now, see how it looks
+	energyText.setPosition(Board::gridToPixels(12, 1));
+	window.draw(energyText);
 
 	auto maps = getTileMaps();
 
@@ -1318,6 +1371,7 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 	for (int i = 0; i < maps.size(); i++) {
 		for (int j = 0; j < 2; j++) {
 			for (int k = 0; k < maps.at(i)->at(j + 1).size(); k++) {
+
 				window.draw(maps.at(i)->at(j + 1).at(k).getShape());
 
 				if (maps.at(i)->at(j + 1).at(k).getBeingDragged()) {
@@ -1326,7 +1380,7 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 				else {
 					window.draw(maps.at(i)->at(j + 1).at(k).getCardSpriteVal());
 				}
-				
+
 				maps.at(i)->at(j + 1).at(k).drawCardDescBarSprite(window);
 			}
 		}

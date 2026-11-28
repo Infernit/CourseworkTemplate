@@ -80,6 +80,8 @@ public:
 
 	bool getCardHasTarget(Player* player, Card* card);
 
+	bool getCardHasTargetNoEnergyReq(Player* player, Card* card);
+
 	bool getCardCanBePlayedOnBoard(Card* card);
 
 	/// <summary>

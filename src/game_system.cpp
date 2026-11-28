@@ -81,6 +81,33 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 		if (event.type == sf::Event::MouseButtonPressed) {
 
 			if (event.mouseButton.button == sf::Mouse::Left) {
+
+				if (GameParameters::p1EndTurnButton.getGlobalBounds().contains(
+					static_cast<float>(mousePos.x),
+					static_cast<float>(mousePos.y))) {
+
+					if (_turn == 1) {
+						nextTurn();
+						render(window);
+						window.display();
+					}
+
+					continue;
+				}
+
+				else if (GameParameters::p2EndTurnButton.getGlobalBounds().contains(
+					static_cast<float>(mousePos.x),
+					static_cast<float>(mousePos.y))) {
+
+					if (_turn == 2) {
+						nextTurn();
+						render(window);
+						window.display();
+					}
+
+					continue;
+				}
+
 				// Get tile the mouse clicked on. Prep for dragging.
 				std::vector<std::map<int, std::vector<Tile>>*> mapsToCheck = _board.get()->getTileMaps();
 
@@ -178,10 +205,6 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 
 								for (int p = 1; p < 3; p++) {
 
-									if (_turn != p) {
-										break;
-									}
-
 									Player* player;
 									Player* opponent;
 
@@ -206,6 +229,10 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 										//Translates to player board. (For diamonds).
 										else if (i == 1 && j == p && _board.get()->getCardHasTarget(player, _cardBeingDragged)) {
 											//Tries to play card to the card the dragged card is held over.
+											if (k >= _board.get()->getFriendlyCards(player).size()) {
+												break;
+											}
+
 											if (_board.get()->playCard(
 												player,
 												opponent,
@@ -219,6 +246,10 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 										//Translates to opponent board. (For spades).
 										else if (i == 1 && (p == 1 ? j == 2 : j == 1) && _board.get()->getCardHasTarget(player, _cardBeingDragged)) {
 											//Tries to play card to the card the dragged card is held over.
+											if (k >= _board.get()->getEnemyCards(player).size()) {
+												break;
+											}
+
 											if (_board.get()->playCard(
 												player,
 												opponent,
@@ -229,19 +260,44 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 												window.display();
 											}
 										}
+									}
+									//Card was dragged from board.
+									else if (_cardDraggedFrom == &_board.get()->getFriendlyCards(player)) {
+										//Translates to player board.
+										if (i == 1 && j == p && _board.get()->getCardHasTargetNoEnergyReq(player, _cardBeingDragged)) {
+											//Tries to play card to the card the dragged card is held over.
+											if (k >= _board.get()->getFriendlyCards(player).size()) {
+												break;
+											}
 
-										std::cout 
-											<< "Dragged from hand " 
-											<< p
-											<< std::endl;
+											if (_board.get()->playCardRankAndSuit(
+												player,
+												opponent,
+												*_cardBeingDragged,
+												_board.get()->getFriendlyCards(player)[k])) {
+
+												render(window);
+												window.display();
+											}
+										}
+										//Translates to opponent board.
+										if (i == 1 && (p == 1 ? j == 2 : j == 1) && _board.get()->getCardHasTargetNoEnergyReq(player, _cardBeingDragged)) {
+											if (k >= _board.get()->getEnemyCards(player).size()) {
+												break;
+											}
+
+											if (_board.get()->playCardRankAndSuit(
+												player,
+												opponent,
+												*_cardBeingDragged,
+												_board.get()->getEnemyCards(player)[k])) {
+
+												render(window);
+												window.display();
+											}
+										}
 									}
 								}
-
-								// Do check for if dragged card can be where it was dragged to
-
-								// If so swap card
-
-								// Otherwise return to original tile
 
 								break;
 							}
@@ -280,17 +336,58 @@ void GameSystem::render(sf::RenderWindow& window)
 
 void GameSystem::nextTurn()
 {
-	if (_skipNextTurn) {
-		_skipNextTurn = false;
-		return;
+	if (_turn == 2 && !_skipNextTurn) {
+		_maxEnergy++;
+
+		// Loop through each players hand and deck if turn  number 11 is reached
+
+		if (GameSystem::getMaxEnergy() == 11) {
+			// PLAYER 1
+			// Loop hand
+			_player1.get()->turnHandAcesInto11Aces();
+			// Loop deck
+			_player1.get()->turnDeckAcesInto11Aces();
+
+			// PLAYER 2
+			// Loop hand
+			_player2.get()->turnHandAcesInto11Aces();
+			// Loop deck
+			_player2.get()->turnDeckAcesInto11Aces();
+		}
 	}
 
-	if (_turn == 1) {
+	Player* player;
+
+	if (_skipNextTurn) {
+		_skipNextTurn = false;
+
+		if (_turn == 1) {
+			player = _player1.get();
+		}
+		else {
+			player = _player2.get();
+		}
+	}
+	else if (_turn == 1) {
 		_turn = 2;
+		
+		player = _player2.get();
+		
 	}
 	else {
 		_turn = 1;
+
+		player = _player1.get();
 	}
+
+	player->setCurrentEnergy(_maxEnergy);
+
+	player->fillHand();
+	_board.get()->aceDamageCard(player);
+
+	_board.get()->setPlayerCardsUsable(player);
+
+	GameParameters::turnNumber = _turn;
 }
 
 // Code that is run when event is invoked.
