@@ -27,7 +27,7 @@ void Player::drawCard() {
 		return;
 	}
 
-	_hand.push_back(Player::_deck.drawNextCard());
+	_hand.push_back(Player::_deck.drawNextCard(_hand));
 }
 
 void Player::addToGraveyard(Card card) {

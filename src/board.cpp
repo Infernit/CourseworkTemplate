@@ -377,6 +377,52 @@ std::vector<Card>& Board::getFriendlyGraveyardCards(Player* player) {
 	}
 }
 
+void Board::turnBoardCardsInto11Aces()
+{
+	for (int i = 0; i < _player1BoardCards.size(); i++) {
+		if (_player1BoardCards[i].getCardRank() == 1) {
+			_player1BoardCards[i].setCardEnergyCost(11);
+
+			_player1BoardCards[i].setCardHealth((_player1BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player1BoardCards[i].getCardMaxHealth() - _player1BoardCards[i].getCardHealth()));
+
+			_player1BoardCards[i].setMaxHealth((_player1BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
+		}
+	}
+
+	for (int i = 0; i < _player2BoardCards.size(); i++) {
+		if (_player2BoardCards[i].getCardRank() == 1) {
+			_player2BoardCards[i].setCardEnergyCost(11);
+
+			_player2BoardCards[i].setCardHealth((_player2BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player2BoardCards[i].getCardMaxHealth() - _player2BoardCards[i].getCardHealth()));
+
+			_player2BoardCards[i].setMaxHealth((_player2BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
+		}
+	}
+}
+
+void Board::turnGraveyardCardsInto11Aces()
+{
+	for (int i = 0; i < _player1GraveyardCards.size(); i++) {
+		if (_player1GraveyardCards[i].getCardRank() == 1) {
+			_player1GraveyardCards[i].setCardEnergyCost(11);
+
+			_player1GraveyardCards[i].setCardHealth((_player1GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player1GraveyardCards[i].getCardMaxHealth() - _player1GraveyardCards[i].getCardHealth()));
+
+			_player1GraveyardCards[i].setMaxHealth((_player1GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
+		}
+	}
+
+	for (int i = 0; i < _player2GraveyardCards.size(); i++) {
+		if (_player2GraveyardCards[i].getCardRank() == 1) {
+			_player2GraveyardCards[i].setCardEnergyCost(11);
+
+			_player2GraveyardCards[i].setCardHealth((_player2GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player2GraveyardCards[i].getCardMaxHealth() - _player2GraveyardCards[i].getCardHealth()));
+
+			_player2GraveyardCards[i].setMaxHealth((_player2GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
+		}
+	}
+}
+
 bool Board::getIsEnemyAttackable(Player* player) {
 	//Set flag to true by default.
 	bool attackable = true;

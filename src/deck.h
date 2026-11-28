@@ -10,7 +10,7 @@ public:
 	int getCardCount();
 	std::vector<Card> getCards();
 	std::vector<Card> getDrawnCards();
-	Card drawNextCard();
+	Card drawNextCard(std::vector<Card>& hand);
 	void shuffleDeck();
 	void setMaxEnergy(int value);
 	std::string toString();

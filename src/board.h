@@ -64,6 +64,10 @@ public:
 
 	std::vector<Card>& getFriendlyGraveyardCards(Player* player);
 
+	void turnBoardCardsInto11Aces();
+
+	void turnGraveyardCardsInto11Aces();
+
 	/// <summary>
 	/// Gets the cards on the board for the opponent of the player parameter.
 	/// </summary>

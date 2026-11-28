@@ -353,8 +353,17 @@ void GameSystem::nextTurn()
 			_player2.get()->turnHandAcesInto11Aces();
 			// Loop deck
 			_player2.get()->turnDeckAcesInto11Aces();
+
+			// BOARD
+			// Loop board
+			_board.get()->turnBoardCardsInto11Aces();
+			// Loop graveyard
+			_board.get()->turnGraveyardCardsInto11Aces();
 		}
 	}
+
+	// Reset players damage debuffs at the end of their turn.
+	_board.get()->resetDamageDebuffs(_turn == 1 ? _player1.get() : _player2.get());
 
 	Player* player;
 

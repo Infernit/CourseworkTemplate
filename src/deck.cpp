@@ -2,8 +2,8 @@
 #include "card.h"
 #include "suit.h"
 #include "game_parameters.h"
-#include <ctime>
 #include <vector>
+#include <random>
 
 using params = GameParameters;
 
@@ -28,34 +28,60 @@ void Deck::eraseAt(int index) {
 	_drawnCards.erase(_drawnCards.begin() + index);
 }
 
-Card Deck::drawNextCard() {
+Card Deck::drawNextCard(std::vector<Card>& hand) {
 	//Best i can do for now
 	if (_cards.size() == 0) {
 		Card card;
 		return card;
 	}
 
-	Card card = _cards[0];
-	// Reduce the size of the deck
-	std::vector<Card> cards(_cards.size() - 1);
+	Card card;
+	int spellCount = 0;
+	int minionCount = 0;
 
-	// Move all cards towards the front of the deck
-	for (int i = 0; i < _cards.size() - 1; i++) {
-		_cards[i] = _cards[i + 1];
-		cards[i] = _cards[i];
+	for (int i = 0; i < hand.size(); i++) {
+		if (hand.at(i).getCardSuit().getSuitName() == clubs || hand.at(i).getCardSuit().getSuitName() == hearts) {
+			minionCount++;
+		}
+		else {
+			spellCount++;
+		}
 	}
 
-	_cards = cards;
+	if (spellCount > minionCount) {
+		for (int i = 0; i < _cards.size(); i++) {
+			if (_cards[i].getCardSuit().getSuitName() == clubs || _cards[i].getCardSuit().getSuitName() == hearts) {
+				card = _cards[i];
+				_cards.erase(_cards.begin() + i);
+				break;
+			}
+
+			if (i == _cards.size() - 1) {
+				card = _cards[0];
+				_cards.erase(_cards.begin());
+			}
+		}
+	}
+	else if (minionCount > spellCount) {
+		for (int i = 0; i < _cards.size(); i++) {
+			if (_cards[i].getCardSuit().getSuitName() == diamonds || _cards[i].getCardSuit().getSuitName() == spades) {
+				card = _cards[i];
+				_cards.erase(_cards.begin() + i);
+				break;
+			}
+
+			if (i == _cards.size() - 1) {
+				card = _cards[0];
+				_cards.erase(_cards.begin());
+			}
+		}
+	}
+	else {
+		card = _cards[0];
+		_cards.erase(_cards.begin());
+	}
+	
 	_drawnCards.push_back(card);
-
-	// test
-	// Aces are programmed as rank 1
-	/*
-	if (card.getCardRank() == 1) {
-		// Look at the card ...
-		return card;
-	}
-	*/
 
 	return card;
 
@@ -71,14 +97,15 @@ void Deck::shuffleDeck() {
 	}
 
 	// Get a different random number each time the program runs
-	srand(time(0));
-	// Generate a random number between 0 and 100
-	
+	std::random_device random;
+	std::mt19937 rng(random());
 
 	std::vector<Card> cards(_cards.size());
 
 	for (int i = 0; i < _cards.size(); i++) {
-		int randomNum = possibleIndexes[rand() % possibleIndexes.size()];
+		std::uniform_int_distribution<> dis(0, possibleIndexes.size() - 1);
+
+		int randomNum = possibleIndexes[dis(rng)];
 
 		// Remove index from possible indexes as it has been assigned
 		possibleIndexes.erase(std::remove(possibleIndexes.begin(), possibleIndexes.end(), randomNum), possibleIndexes.end());
