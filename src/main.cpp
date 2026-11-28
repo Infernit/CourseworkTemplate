@@ -54,10 +54,10 @@ int main()
 
 	// Render ai start button
 	sf::RectangleShape startButtonAi;
-	startButton.setPosition(Board::gridToPixels(3, 4));
-	startButton.setSize(Board::gridToPixels(5, 2));
-	startButton.setFillColor(sf::Color::Blue);
-	window.draw(startButton);
+	startButtonAi.setPosition(Board::gridToPixels(3, 4));
+	startButtonAi.setSize(Board::gridToPixels(5, 2));
+	startButtonAi.setFillColor(sf::Color::Blue);
+	window.draw(startButtonAi);
 
 	// Render ai start button
 	sf::Text buttonTxtAi;
@@ -70,43 +70,50 @@ int main()
 
 	window.display();
 
-	while (window.pollEvent(event)) {
+	bool mainMenu = true;
 
-		sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+	while (window.isOpen()) {
+		if (mainMenu) {
+			while (window.pollEvent(event)) {
 
-		if (event.type == sf::Event::Closed) {
-			window.close();
-		}
+				sf::Vector2i mousePos = sf::Mouse::getPosition(window);
 
-		if (event.type == sf::Event::MouseButtonPressed) {
-
-			if (event.mouseButton.button == sf::Mouse::Left) {
-
-				if (startButton.getGlobalBounds().contains(
-					static_cast<float>(mousePos.x),
-					static_cast<float>(mousePos.y))) {
-					// clear window
-					window.clear();
-					// current code structure
-					system.render(window);
-					// Stuck ?
-					break;
+				if (event.type == sf::Event::Closed) {
+					window.close();
 				}
 
-				else if (startButtonAi.getGlobalBounds().contains(
-					static_cast<float>(mousePos.x),
-					static_cast<float>(mousePos.y))) {
-					// NYI
+				if (event.type == sf::Event::MouseButtonPressed) {
+
+					if (event.mouseButton.button == sf::Mouse::Left) {
+
+						if (startButton.getGlobalBounds().contains(
+							static_cast<float>(mousePos.x),
+							static_cast<float>(mousePos.y))) {
+
+							window.clear();
+							system.render(window);
+							window.display();
+
+							mainMenu = false;
+							break;
+						}
+
+						else if (startButtonAi.getGlobalBounds().contains(
+							static_cast<float>(mousePos.x),
+							static_cast<float>(mousePos.y))) {
+							// NYI
+							break;
+						}
+
+					}
+
 				}
 
 			}
-
 		}
-
-	}
-
-	while (window.isOpen()) {
-		system.update(0.f, window);
+		else {
+			system.update(0.f, window);
+		}
 	}
 
 	// Start to break off tests in main to keep everything tidy
