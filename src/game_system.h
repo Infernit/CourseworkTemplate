@@ -2,6 +2,7 @@
 #include <iostream>
 #include <memory>
 #include <SFML/Graphics.hpp>
+#include "ai_player.h"
 
 class Player;
 class Board;
@@ -65,6 +66,8 @@ private:
 	bool _skipNextTurn;
 
 	std::unique_ptr<Board> _board;
+
+	AIPlayer _ai;
 
 	bool _draggingCard;
 	Card* _cardBeingDragged;

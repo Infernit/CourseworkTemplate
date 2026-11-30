@@ -28,7 +28,10 @@ add_executable(testing
 	"src/testing.cpp" 
 	"src/board.cpp"
 	"src/effectable.h"
-	"src/tile.cpp")
+	"src/tile.cpp"
+	"src/ai_player.h"
+	"src/ai_player.cpp"
+)
 
 target_include_directories(testing 
 	PRIVATE ${SFML_INCS}

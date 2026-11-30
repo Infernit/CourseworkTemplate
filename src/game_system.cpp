@@ -65,6 +65,15 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 	int currentTileX = mousePos.x / GameParameters::tileWidth;
 	int currentTileY = mousePos.y / GameParameters::tileHeight;
 
+	// if it's the ai's turn, let it play and then end its turn automatically
+	if (_turn == 2 && _player2.get()->getIsAI()) {
+		_ai.takeTurn(_player2.get(), _player1.get(), _board.get());
+		nextTurn();
+		render(window);
+		window.display();
+		return;
+	}
+
 	if (_draggingCard) {
 		_board.get()->renderBoard(_player1.get(), _player2.get(), window);
 		window.display();
