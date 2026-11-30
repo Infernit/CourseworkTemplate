@@ -3,57 +3,141 @@
 #include "player.h"
 #include "board.h"
 #include <iostream>
+#include <string>
+
+//turns a card into readable text
+static std::string cardName(Card& card) {
+	return GameParameters::cardNames[card.getCardRank()] + " of " +
+		GameParameters::suitNames[card.getCardSuit().getSuitName()];
+}
 
 void AIPlayer::takeTurn(Player* self, Player* opponent, Board* board) {
 	std::cout << "AI turn started. Energy: " << self->getCurrentEnergy() << std::endl;
 
-	bool playedACard = true;
-	// Stops the loop running forever if something unexpected happens.
-	int safetyLimit = 20;
+	//Stops the loop running forever if something unexpected happens
+	int safetyLimit = 30;
 
-	// Keep looking through the hand until a full pass plays nothing.
-	while (playedACard && safetyLimit > 0) {
-		playedACard = false;
+	while (safetyLimit > 0) {
 		safetyLimit--;
 
-		std::vector<Card>& hand = self->getHandRef();
+		// build the list fresh each time, because the last move changed the game.
+		std::vector<AIMove> moves = generateMoves(self, board);
 
-		for (int i = 0; i < hand.size(); i++) {
-			// Work on a copy, because playing a card rebuilds the hand.
-			Card card = hand[i];
+		// try the moves in order until one works.
+		bool madeAMove = false;
 
-			// Skip cards the AI can't afford or has nowhere to play.
-			if (!board->getCardHasTarget(self, &card)) {
-				continue;
-			}
-
-			if (tryPlayFromHand(self, opponent, board, card)) {
-				std::cout << "AI played " << GameParameters::cardNames[card.getCardRank()]
-					<< " of " << GameParameters::suitNames[card.getCardSuit().getSuitName()]
-					<< ". Energy left: " << self->getCurrentEnergy() << std::endl;
-
-				playedACard = true;
-				// The hand has changed, so start searching again from the beginning.
+		for (int i = 0; i < moves.size(); i++) {
+			if (executeMove(moves[i], self, opponent, board)) {
+				madeAMove = true;
 				break;
 			}
+		}
+
+		// Nothing worked, so the AI's turn is over.
+		if (!madeAMove) {
+			break;
 		}
 	}
 }
 
-bool AIPlayer::tryPlayFromHand(Player* self, Player* opponent, Board* board, Card& card) {
-	// Hearts and clubs are placed onto the ai's own board.
-	if (board->getCardCanBePlayedOnBoard(&card)) {
-		return board->playCard(self, opponent, card);
+std::vector<AIMove> AIPlayer::generateMoves(Player* self, Board* board) {
+	std::vector<AIMove> moves;
+
+	std::vector<Card>& hand = self->getHandRef();
+	std::vector<Card>& friendly = board->getFriendlyCards(self);
+	std::vector<Card>& enemy = board->getEnemyCards(self);
+
+	//Cards in the hand.
+	for (int i = 0; i < hand.size(); i++) {
+		Card card = hand[i];
+
+		// Skip cards the AI can't afford or has nowhere to play.
+		if (!board->getCardHasTarget(self, &card)) {
+			continue;
+		}
+
+		if (board->getCardCanBePlayedOnBoard(&card)) {
+			// Hearts and clubs just go onto the AI's board, so they need no target.
+			moves.push_back({ AIMoveType::PlayFromHand, i, -1, false });
+		}
+		else {
+			// Diamonds can target any friendly card, spades any enemy card.
+			bool isSpade = card.getCardSuit().getSuitName() == spades;
+			std::vector<Card>& targets = isSpade ? enemy : friendly;
+
+			for (int t = 0; t < targets.size(); t++) {
+				moves.push_back({ AIMoveType::PlayFromHand, i, t, isSpade });
+			}
+		}
 	}
 
-	// Diamonds target the Ai's own cards, spades target the opponent's.
-	std::vector<Card>& targets = (card.getCardSuit().getSuitName() == diamonds)
-		? board->getFriendlyCards(self)
-		: board->getEnemyCards(self);
+	//Cards on the AI's board that haven't been used yet this turn.
+	for (int i = 0; i < friendly.size(); i++) {
+		if (!friendly[i].getIsUsable()) {
+			continue;
+		}
 
-	if (targets.empty()) {
+		// Clubs attack enemy cards, hearts heal friendly cards.
+		bool isClub = friendly[i].getCardSuit().getSuitName() == clubs;
+		std::vector<Card>& targets = isClub ? enemy : friendly;
+
+		for (int t = 0; t < targets.size(); t++) {
+			moves.push_back({ AIMoveType::UseBoardCard, i, t, isClub });
+		}
+	}
+
+	return moves;
+}
+
+bool AIPlayer::executeMove(const AIMove& move, Player* self, Player* opponent, Board* board) {
+	std::vector<Card>& hand = self->getHandRef();
+	std::vector<Card>& friendly = board->getFriendlyCards(self);
+	std::vector<Card>& enemy = board->getEnemyCards(self);
+	std::vector<Card>& targets = move.targetIsEnemy ? enemy : friendly;
+
+	// Make sure the target still exists before using it.
+	if (move.targetIndex >= (int)targets.size()) {
 		return false;
 	}
 
-	return board->playCard(self, opponent, card, targets[0]);
+	if (move.type == AIMoveType::PlayFromHand) {
+		if (move.cardIndex >= (int)hand.size()) {
+			return false;
+		}
+
+		// Copy the card, because playing it rebuilds the hand.
+		Card card = hand[move.cardIndex];
+		bool played;
+
+		if (move.targetIndex == -1) {
+			played = board->playCard(self, opponent, card);
+		}
+		else {
+			played = board->playCard(self, opponent, card, targets[move.targetIndex]);
+		}
+
+		if (played) {
+			std::cout << "AI played " << cardName(card) << " from hand. Energy left: "
+				<< self->getCurrentEnergy() << std::endl;
+		}
+
+		return played;
+	}
+	else {
+		if (move.cardIndex >= (int)friendly.size()) {
+			return false;
+		}
+
+		// Use the real board card (not a copy) so the game marks it as used.
+		Card& card = friendly[move.cardIndex];
+		std::string name = cardName(card);
+
+		bool used = board->playCardRankAndSuit(self, opponent, card, targets[move.targetIndex]);
+
+		if (used) {
+			std::cout << "AI used " << name << " from its board." << std::endl;
+		}
+
+		return used;
+	}
 }
