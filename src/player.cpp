@@ -126,6 +126,14 @@ void Player::setCurrentEnergy(int value) {
 	_currentEnergy = value;
 }
 
+bool Player::getIsAI() {
+	return _isAI;
+}
+
+void Player::setIsAI(bool value) {
+	_isAI = value;
+}
+
 Deck& Player::getDeck() {
 	return Player::_deck;
 }

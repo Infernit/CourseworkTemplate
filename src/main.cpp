@@ -101,7 +101,13 @@ int main()
 						else if (startButtonAi.getGlobalBounds().contains(
 							static_cast<float>(mousePos.x),
 							static_cast<float>(mousePos.y))) {
-							// NYI
+							// Player 2 is controlled by the ai in this mode
+							system.getPlayer2()->setIsAI(true);
+							window.clear();
+							system.render(window);
+							window.display();
+
+							mainMenu = false;
 							break;
 						}
 

@@ -29,6 +29,9 @@ public:
 	int getHealth();
 	int getCurrentEnergy();
 	void setCurrentEnergy(int value);
+	// Declare getter & setter
+	bool getIsAI();
+	void setIsAI(bool value);
 	Deck& getDeck();
 	std::vector<Card> getHand();
 	std::vector<Card>& getHandRef();
