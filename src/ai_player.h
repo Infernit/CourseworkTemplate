@@ -1,16 +1,34 @@
 #pragma once
+#include <vector>
 
 class Player;
 class Board;
 class Card;
 
-/// Controls a player automatically when they are set as AI.
+/// the kinds of move the ai can make
+enum class AIMoveType {
+	PlayFromHand,   // play a card from the hand
+	UseBoardCard    // attack or heal with a card already on the AI's board
+};
+
+/// one possible move the AI could make this turn
+struct AIMove {
+	AIMoveType type;
+	int cardIndex;       // position of the card in the hand, or on the AI's board
+	int targetIndex;     // position of the target card, or -1 if no target is needed
+	bool targetIsEnemy;  // true if the target is on the opponent's board
+};
+
+/// controls a player automatically when they are set as ai
 class AIPlayer {
 public:
-	/// Makes all of the AI's moves for its turn.
+	/// makes all of the ai's moves for its turn
 	void takeTurn(Player* self, Player* opponent, Board* board);
-private:
-	/// Tries to play one card from the hand. Returns true if it was played.
-	bool tryPlayFromHand(Player* self, Player* opponent, Board* board, Card& card);
 
+private:
+	/// lists every legal move the AI could make right now
+	std::vector<AIMove> generateMoves(Player* self, Board* board);
+
+	/// carries out one move. Returns true if it worked
+	bool executeMove(const AIMove& move, Player* self, Player* opponent, Board* board);
 };
