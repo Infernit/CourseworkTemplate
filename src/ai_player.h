@@ -17,6 +17,7 @@ struct AIMove {
 	int cardIndex;       // position of the card in the hand, or on the AI's board
 	int targetIndex;     // position of the target card, or -1 if no target is needed
 	bool targetIsEnemy;  // true if the target is on the opponent's board
+	float score = 0.0f;  // How good this move is, worked out by scoreMove.
 };
 
 /// How urgent each of the AI's goals is right now, from 0 (not at all) to 1 (very).
@@ -42,4 +43,7 @@ private:
 
 	/// Works out how urgent each goal is from the current state of the game.
 	AIGoals calculateGoals(Player* self, Board* board);
+
+	/// Scores a move by how much it helps the AI's current goals.
+	float scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Board* board);
 };

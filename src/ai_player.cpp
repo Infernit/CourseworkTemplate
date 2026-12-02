@@ -4,6 +4,7 @@
 #include "board.h"
 #include <iostream>
 #include <string>
+#include <algorithm>
 
 //turns a card into readable text
 static std::string cardName(Card& card) {
@@ -11,34 +12,70 @@ static std::string cardName(Card& card) {
 		GameParameters::suitNames[card.getCardSuit().getSuitName()];
 }
 
+// Tuning values for the AI. Changing these changes how it plays.
+static const float KILL_BONUS = 5.0f;          // Extra value for finishing off an enemy card.
+static const float DEFEND_BONUS = 10.0f;       // Extra value for placing a club when the AI has none.
+static const float SPECIAL_CARD_SCORE = 6.0f;  // Flat value for face cards and 11 aces with unique effects.
+static const float SHIELD_VALUE = 0.3f;        // How much a diamond buff is worth just as protection.
+static const float DEBUFF_TURNS = 2.0f;        // How many turns a spade's debuff lasts.
+
+// How much a card will actually deal (clubs) or heal (hearts),
+// including diamond buffs and spade debuffs on it.
+static float effectStrength(Card& card) {
+	return (card.getCardEffect().getValue() + card.getEffectIncreases()) * card.getDamageDecrease();
+}
+
+// Face cards, and aces once they become 11 aces, have unique effects.
+static bool isSpecialCard(Card& card) {
+	return card.getCardRank() >= 11 ||
+		(card.getCardRank() == 1 && GameSystem::getMaxEnergy() >= 11);
+}
+
 void AIPlayer::takeTurn(Player* self, Player* opponent, Board* board) {
 	std::cout << "AI turn started. Energy: " << self->getCurrentEnergy() << std::endl;
-	AIGoals goals = calculateGoals(self, board);
-	std::cout << "Goals - destroy: " << goals.destroyEnemyCards
-		<< ", protect: " << goals.protectOwnCards
-		<< ", build: " << goals.buildBoard
-		<< ", defend: " << goals.defendSelf << std::endl;
 
-	//Stops the loop running forever if something unexpected happens
+	// Stops the loop running forever if something unexpected happens.
 	int safetyLimit = 30;
 
 	while (safetyLimit > 0) {
 		safetyLimit--;
 
-		// build the list fresh each time, because the last move changed the game.
+		// Re-check the goals and moves every time, because the last move changed the game.
+		AIGoals goals = calculateGoals(self, board);
 		std::vector<AIMove> moves = generateMoves(self, board);
 
-		// try the moves in order until one works.
+		std::cout << "Goals - destroy: " << goals.destroyEnemyCards
+			<< ", protect: " << goals.protectOwnCards
+			<< ", build: " << goals.buildBoard
+			<< ", defend: " << goals.defendSelf << std::endl;
+
+		// Score every move against the goals.
+		for (int i = 0; i < moves.size(); i++) {
+			moves[i].score = scoreMove(moves[i], goals, self, board);
+		}
+
+		// Put the best moves first.
+		std::sort(moves.begin(), moves.end(), [](const AIMove& a, const AIMove& b) {
+			return a.score > b.score;
+			});
+
+		// Try the moves from best to worst until one works.
 		bool madeAMove = false;
 
 		for (int i = 0; i < moves.size(); i++) {
+			// Moves that don't help any goal aren't worth making.
+			if (moves[i].score <= 0.0f) {
+				break;
+			}
+
 			if (executeMove(moves[i], self, opponent, board)) {
+				std::cout << "   (score " << moves[i].score << ")" << std::endl;
 				madeAMove = true;
 				break;
 			}
 		}
 
-		// Nothing worked, so the AI's turn is over.
+		// Nothing worth doing worked, so the AI's turn is over.
 		if (!madeAMove) {
 			break;
 		}
@@ -192,4 +229,93 @@ AIGoals AIPlayer::calculateGoals(Player* self, Board* board) {
 	}
 
 	return goals;
+}
+
+float AIPlayer::scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Board* board) {
+	std::vector<Card>& hand = self->getHandRef();
+	std::vector<Card>& friendly = board->getFriendlyCards(self);
+	std::vector<Card>& enemy = board->getEnemyCards(self);
+
+	// Moves using a card already on the AI's board.
+	if (move.type == AIMoveType::UseBoardCard) {
+		Card& user = friendly[move.cardIndex];
+
+		if (move.targetIsEnemy) {
+			// A club attacking an enemy card.
+			Card& target = enemy[move.targetIndex];
+			float damage = effectStrength(user);
+			float toughness = target.getCardHealth() + target.getOverhealth() + target.getEffectIncreases();
+			float score = goals.destroyEnemyCards * std::min(damage, toughness);
+
+			if (damage >= toughness) {
+				// A kill removes the card for good, and killing a club also stops its attacks.
+				float threat = (target.getCardSuit().getSuitName() == clubs) ? effectStrength(target) : 0.0f;
+				score += goals.destroyEnemyCards * (KILL_BONUS + threat);
+			}
+
+			return score;
+		}
+		else {
+			// A heart healing a friendly card. Only worth it if the target is damaged.
+			Card& target = friendly[move.targetIndex];
+
+			if (!target.getIsHealable()) {
+				return 0.0f;
+			}
+
+			float missing = (float)(target.getCardMaxHealth() - target.getCardHealth());
+			float healed = std::min(effectStrength(user), missing);
+
+			return (0.5f + goals.protectOwnCards) * healed;
+		}
+	}
+
+	// Otherwise the move plays a card from the hand. (Only reading it here, so a reference is fine.)
+	Card& card = hand[move.cardIndex];
+	SuitName suit = card.getCardSuit().getSuitName();
+
+	// A heart or club placed onto the AI's board.
+	if (move.targetIndex == -1) {
+		float value = card.getCardMaxHealth() * 0.5f + effectStrength(card);
+		float score = goals.buildBoard * value;
+
+		// A club also stops the AI being attacked directly.
+		if (suit == clubs) {
+			score += goals.defendSelf * DEFEND_BONUS;
+		}
+
+		return score;
+	}
+
+	// Face cards and 11 aces have unique effects that are hard to value, so use a flat score.
+	if (isSpecialCard(card)) {
+		return SPECIAL_CARD_SCORE;
+	}
+
+	if (suit == diamonds) {
+		Card& target = friendly[move.targetIndex];
+		float buff = card.getCardEffect().getValue();
+
+		// The buff always acts as a shield against damage...
+		float score = SHIELD_VALUE * buff;
+
+		// ...and is worth more on a club that can attack this turn.
+		if (target.getCardSuit().getSuitName() == clubs && target.getIsUsable()) {
+			score += goals.destroyEnemyCards * buff;
+		}
+
+		return score;
+	}
+
+	// Spades reduce an enemy card's damage, so they're only useful on clubs.
+	Card& target = enemy[move.targetIndex];
+
+	if (target.getCardSuit().getSuitName() != clubs) {
+		return 0.0f;
+	}
+
+	float percent = std::min(card.getCardEffect().getValue(), 1.0f);
+	float prevented = effectStrength(target) * percent;
+
+	return (0.5f + goals.protectOwnCards) * prevented * DEBUFF_TURNS;
 }
