@@ -7,6 +7,8 @@
 #include <memory>
 #include <vector>
 
+const float AI_MOVE_DELAY = 0.6f;
+
 //________________________________//
 //          CONSTRUCTORS          //
 //________________________________//
@@ -65,12 +67,37 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 	int currentTileX = mousePos.x / GameParameters::tileWidth;
 	int currentTileY = mousePos.y / GameParameters::tileHeight;
 
-	// if it's the ai's turn, let it play and then end its turn automatically
+	// If it's the AI's turn, it makes one move at a time with a short pause between each.
 	if (_turn == 2 && _player2.get()->getIsAI()) {
-		_ai.takeTurn(_player2.get(), _player1.get(), _board.get());
-		nextTurn();
-		render(window);
-		window.display();
+		// Start the timer fresh when the AI's turn begins.
+		if (!_aiTurnInProgress) {
+			_aiTurnInProgress = true;
+			_aiMoveClock.restart();
+		}
+
+		if (_aiMoveClock.getElapsedTime().asSeconds() >= AI_MOVE_DELAY) {
+			_aiMoveClock.restart();
+
+			bool movedThisTime = _ai.makeOneMove(_player2.get(), _player1.get(), _board.get());
+
+			// Nothing left worth doing, so end the AI's turn.
+			if (!movedThisTime) {
+				_aiTurnInProgress = false;
+				nextTurn();
+			}
+
+			render(window);
+			window.display();
+		}
+
+		// Keep the window responsive, but ignore clicks during the AI's turn.
+		sf::Event event;
+		while (window.pollEvent(event)) {
+			if (event.type == sf::Event::Closed) {
+				window.close();
+			}
+		}
+
 		return;
 	}
 

@@ -18,6 +18,7 @@ static const float DEFEND_BONUS = 10.0f;       // Extra value for placing a club
 static const float SPECIAL_CARD_SCORE = 6.0f;  // Flat value for face cards and 11 aces with unique effects.
 static const float SHIELD_VALUE = 0.3f;        // How much a diamond buff is worth just as protection.
 static const float DEBUFF_TURNS = 2.0f;        // How many turns a spade's debuff lasts.
+static const int MAX_MOVES_PER_TURN = 30;      // Safety limit so a turn can never go on forever.
 
 // How much a card will actually deal (clubs) or heal (hearts),
 // including diamond buffs and spade debuffs on it.
@@ -31,55 +32,52 @@ static bool isSpecialCard(Card& card) {
 		(card.getCardRank() == 1 && GameSystem::getMaxEnergy() >= 11);
 }
 
-void AIPlayer::takeTurn(Player* self, Player* opponent, Board* board) {
-	std::cout << "AI turn started. Energy: " << self->getCurrentEnergy() << std::endl;
+bool AIPlayer::makeOneMove(Player* self, Player* opponent, Board* board) {
+	if (_movesThisTurn == 0) {
+		std::cout << "AI turn started. Energy: " << self->getCurrentEnergy() << std::endl;
+	}
 
-	// Stops the loop running forever if something unexpected happens.
-	int safetyLimit = 30;
+	// Safety: never make more than this many moves in one turn.
+	if (_movesThisTurn >= MAX_MOVES_PER_TURN) {
+		_movesThisTurn = 0;
+		return false;
+	}
 
-	while (safetyLimit > 0) {
-		safetyLimit--;
+	AIGoals goals = calculateGoals(self, board);
+	std::vector<AIMove> moves = generateMoves(self, board);
 
-		// Re-check the goals and moves every time, because the last move changed the game.
-		AIGoals goals = calculateGoals(self, board);
-		std::vector<AIMove> moves = generateMoves(self, board);
+	std::cout << "Goals - destroy: " << goals.destroyEnemyCards
+		<< ", protect: " << goals.protectOwnCards
+		<< ", build: " << goals.buildBoard
+		<< ", defend: " << goals.defendSelf << std::endl;
 
-		std::cout << "Goals - destroy: " << goals.destroyEnemyCards
-			<< ", protect: " << goals.protectOwnCards
-			<< ", build: " << goals.buildBoard
-			<< ", defend: " << goals.defendSelf << std::endl;
+	// Score every move against the goals.
+	for (int i = 0; i < moves.size(); i++) {
+		moves[i].score = scoreMove(moves[i], goals, self, board);
+	}
 
-		// Score every move against the goals.
-		for (int i = 0; i < moves.size(); i++) {
-			moves[i].score = scoreMove(moves[i], goals, self, board);
-		}
+	// Put the best moves first.
+	std::sort(moves.begin(), moves.end(), [](const AIMove& a, const AIMove& b) {
+		return a.score > b.score;
+		});
 
-		// Put the best moves first.
-		std::sort(moves.begin(), moves.end(), [](const AIMove& a, const AIMove& b) {
-			return a.score > b.score;
-			});
-
-		// Try the moves from best to worst until one works.
-		bool madeAMove = false;
-
-		for (int i = 0; i < moves.size(); i++) {
-			// Moves that don't help any goal aren't worth making.
-			if (moves[i].score <= 0.0f) {
-				break;
-			}
-
-			if (executeMove(moves[i], self, opponent, board)) {
-				std::cout << "   (score " << moves[i].score << ")" << std::endl;
-				madeAMove = true;
-				break;
-			}
-		}
-
-		// Nothing worth doing worked, so the AI's turn is over.
-		if (!madeAMove) {
+	// Try the moves from best to worst until one works.
+	for (int i = 0; i < moves.size(); i++) {
+		// Moves that don't help any goal aren't worth making.
+		if (moves[i].score <= 0.0f) {
 			break;
 		}
+
+		if (executeMove(moves[i], self, opponent, board)) {
+			std::cout << "   (score " << moves[i].score << ")" << std::endl;
+			_movesThisTurn++;
+			return true;
+		}
 	}
+
+	// Nothing worth doing, so the AI's turn is over.
+	_movesThisTurn = 0;
+	return false;
 }
 
 std::vector<AIMove> AIPlayer::generateMoves(Player* self, Board* board) {

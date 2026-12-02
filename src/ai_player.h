@@ -31,8 +31,9 @@ struct AIGoals {
 /// controls a player automatically when they are set as ai
 class AIPlayer {
 public:
-	/// makes all of the ai's moves for its turn
-	void takeTurn(Player* self, Player* opponent, Board* board);
+	/// Makes the AI's single best move. Returns false when nothing is worth doing,
+	/// which means the AI's turn is over.
+	bool makeOneMove(Player* self, Player* opponent, Board* board);
 
 private:
 	/// lists every legal move the AI could make right now
@@ -46,4 +47,7 @@ private:
 
 	/// Scores a move by how much it helps the AI's current goals.
 	float scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Board* board);
+
+	/// How many moves the AI has made this turn (a safety limit).
+	int _movesThisTurn = 0;
 };
