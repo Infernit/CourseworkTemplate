@@ -19,6 +19,14 @@ struct AIMove {
 	bool targetIsEnemy;  // true if the target is on the opponent's board
 };
 
+/// How urgent each of the AI's goals is right now, from 0 (not at all) to 1 (very).
+struct AIGoals {
+	float destroyEnemyCards;  // Get rid of the opponent's cards.
+	float protectOwnCards;    // Keep the AI's damaged cards alive.
+	float buildBoard;         // Get more cards onto the AI's board.
+	float defendSelf;         // Keep a club on the board so the AI can't be attacked directly.
+};
+
 /// controls a player automatically when they are set as ai
 class AIPlayer {
 public:
@@ -31,4 +39,7 @@ private:
 
 	/// carries out one move. Returns true if it worked
 	bool executeMove(const AIMove& move, Player* self, Player* opponent, Board* board);
+
+	/// Works out how urgent each goal is from the current state of the game.
+	AIGoals calculateGoals(Player* self, Board* board);
 };

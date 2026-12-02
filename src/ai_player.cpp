@@ -13,6 +13,11 @@ static std::string cardName(Card& card) {
 
 void AIPlayer::takeTurn(Player* self, Player* opponent, Board* board) {
 	std::cout << "AI turn started. Energy: " << self->getCurrentEnergy() << std::endl;
+	AIGoals goals = calculateGoals(self, board);
+	std::cout << "Goals - destroy: " << goals.destroyEnemyCards
+		<< ", protect: " << goals.protectOwnCards
+		<< ", build: " << goals.buildBoard
+		<< ", defend: " << goals.defendSelf << std::endl;
 
 	//Stops the loop running forever if something unexpected happens
 	int safetyLimit = 30;
@@ -47,7 +52,7 @@ std::vector<AIMove> AIPlayer::generateMoves(Player* self, Board* board) {
 	std::vector<Card>& friendly = board->getFriendlyCards(self);
 	std::vector<Card>& enemy = board->getEnemyCards(self);
 
-	//Cards in the hand.
+	// Cards in the hand.
 	for (int i = 0; i < hand.size(); i++) {
 		Card card = hand[i];
 
@@ -140,4 +145,51 @@ bool AIPlayer::executeMove(const AIMove& move, Player* self, Player* opponent, B
 
 		return used;
 	}
+}
+
+AIGoals AIPlayer::calculateGoals(Player* self, Board* board) {
+	std::vector<Card>& friendly = board->getFriendlyCards(self);
+	std::vector<Card>& enemy = board->getEnemyCards(self);
+	float boardSize = (float)GameParameters::boardSize;
+
+	AIGoals goals;
+
+	// Destroy enemy cards: more urgent the more cards the opponent has.
+	if (enemy.empty()) {
+		goals.destroyEnemyCards = 0.0f;
+	}
+	else {
+		goals.destroyEnemyCards = 0.5f + 0.5f * (enemy.size() / boardSize);
+	}
+
+	// Protect own cards: how much health the AI's cards are missing overall.
+	float missingHealth = 0.0f;
+	float totalMaxHealth = 0.0f;
+	bool hasClub = false;
+
+	for (int i = 0; i < friendly.size(); i++) {
+		missingHealth += friendly[i].getCardMaxHealth() - friendly[i].getCardHealth();
+		totalMaxHealth += friendly[i].getCardMaxHealth();
+
+		if (friendly[i].getCardSuit().getSuitName() == clubs) {
+			hasClub = true;
+		}
+	}
+
+	goals.protectOwnCards = (totalMaxHealth > 0) ? missingHealth / totalMaxHealth : 0.0f;
+
+	// Build board: more urgent the emptier the AI's board is.
+	goals.buildBoard = 1.0f - (friendly.size() / boardSize);
+
+	// Defend self: without a club on the board the AI can be attacked directly.
+	// This matters more the lower the AI's health is.
+	if (hasClub) {
+		goals.defendSelf = 0.0f;
+	}
+	else {
+		float healthLost = 1.0f - (float)self->getHealth() / GameParameters::maxPlayerHealth;
+		goals.defendSelf = 0.5f + 0.5f * healthLost;
+	}
+
+	return goals;
 }
