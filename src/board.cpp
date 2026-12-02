@@ -309,7 +309,7 @@ bool Board::playCard(Player* player, Player* opponent, Card& card, Card& target)
 
 			player->removeHandCard(card);
 			// Then add to graveyard
-			player->addToGraveyard(card);
+			getFriendlyGraveyardCards(player).push_back(card);
 			
 			// Card played successfully.
 			return true;

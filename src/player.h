@@ -12,12 +12,8 @@ public:
 	~Player();
 
 	void drawCard();
-	// Add card to players graveyard
-	void addToGraveyard(Card card);
 	void fillHand();
 	void removeHandCard(Card card);
-	// Remove a revived card
-	void removeGraveyardCard(Card card);
 
 	void turnHandAcesInto11Aces();
 	void turnDeckAcesInto11Aces();
@@ -35,7 +31,6 @@ public:
 	Deck& getDeck();
 	std::vector<Card> getHand();
 	std::vector<Card>& getHandRef();
-	std::vector<Card> getGraveyard();
 
 	void forceCardIntoHand(Card &card);
 
@@ -56,5 +51,4 @@ private:
 	Deck _deck;
 	
 	std::vector<Card> _hand;
-	std::vector<Card> _graveyard;
 };
