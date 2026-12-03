@@ -24,7 +24,13 @@ void Player::drawCard() {
 		return;
 	}
 
-	_hand.push_back(Player::_deck.drawNextCard(_hand));
+	if (_deck.getCardCount() == 0) {
+		return;
+	}
+
+	Card nextCard = _deck.drawNextCard(_hand);
+
+	_hand.push_back(nextCard);
 }
 
 void Player::removeHandCard(Card card) {
@@ -75,7 +81,7 @@ bool Player::doubleHandEnergyCost()
 }
 
 void Player::fillHand() {
-	while (_hand.size() != GameParameters::handSize) {
+	while (_hand.size() != GameParameters::handSize && _deck.getCardCount() > 0) {
 		drawCard();
 	}
 }
@@ -88,6 +94,10 @@ void Player::populateDeck() {
 
 int Player::getPlayerNumber() {
 	return _playerNumber;
+}
+
+int Player::getEnemyPlayerNumber() {
+	return (_playerNumber == 1 ? 2 : 1);
 }
 
 int Player::getHealth()

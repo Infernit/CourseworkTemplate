@@ -12,14 +12,11 @@ sf::Vector2f Board::gridToPixels(int gridX, int gridY) {
 	return sf::Vector2f(gridX * GameParameters::tileWidth, gridY * GameParameters::tileHeight);
 }
 
-// Prepare for interactive draggable cards
 sf::Vector2f Board::getCardPosition(sf::Sprite cardSprite) {
 	// SFML sprites inherit from Transformable, so get position
 	return Board::pixelsToGrid(cardSprite.getPosition());
 }
 
-// yValue = 2 (player 1) or 3 (player 2)
-// x ranges 4 - 8
 void Board::makeValidPlayTilesGlowGreen(int yValue) {
 	// Valid x for tiles
 	std::vector<int> xRanges = { 4, 5, 6, 7, 8 };
@@ -32,25 +29,28 @@ void Board::makeValidPlayTilesGlowGreen(int yValue) {
 			}
 		}
 	}
-
 }
 
 Board::Board(GameSystem* system)  {
 	_system = system;
 
 	//Set both player's cards to empty.
-    _player1BoardCards = {};
-    _player2BoardCards = {};
-	// Set graveyard cards
-	_player1GraveyardCards = {};
-	_player2GraveyardCards = {};
+	_playerBoardCards[1] = {};
+	_playerBoardCards[2] = {};
 
+	//Set graveyard cards to empty.
+	_playerGraveyardCards[1] = {};
+	_playerGraveyardCards[2] = {};
+
+	//Set board tiles to empty (will be filled when game is rendered). 
 	_playerHandTiles[1] = {};
 	_playerHandTiles[2] = {};
 	_playerBoardTiles[1] = {};
 	_playerBoardTiles[2] = {};
 	_playerGraveyardTiles[1] = {};
 	_playerGraveyardTiles[2] = {};
+	_playerTargetTiles[1] = Tile();
+	_playerTargetTiles[2] = Tile();
 	
 	//Attempt to load spritesheet and throw error if fails.
 	std::string sprite_path = std::string(RESOURCE_DIR) + "/img/sprite_sheet.png";
@@ -193,65 +193,42 @@ Board::Board(GameSystem* system)  {
 }
 
 void Board::removeDeadCards() {
-	int j = 0;
-	int size = _player1BoardCards.size();
 
-	//Loop through all player 1 cards
-	for (int i = 0; i < size; i++) {
-		if (_player1BoardCards[i - j].getIsDead()) {
-			if (_player1BoardCards[i - j].getCaptured()) {
-				_player2CapturedCard.setCardRank(0);
-				_player1BoardCards[i - j].setCaptured(false);
-			}
-			if (_player1CapturedCard.getCardRank() != 0 &&
-				_player1BoardCards[i - j].getCardRank() == 1 &&
-				_player1BoardCards[i - j].getCardSuit().getSuitName() == clubs) {
-				_player1CapturedCard.setCardRank(0);
-				
-				for (int k = 0; k < _player2BoardCards.size(); k++) {
-					if (_player2BoardCards[k].getCaptured()) {
-						_player2BoardCards[k].setCaptured(false);
-						break;
+	//Loop through both players.
+	for (int i = 0; i < _playerBoardCards.size(); i++) {
+
+		//Number of dead cards recorded for this player (must adjust indexes to account for this).
+		int deadCount = 0;
+
+		//Loop through all of the players board cards.
+		for (int j = 0; j < _playerBoardCards[i].size(); j++) {
+			//If the currently iterated card is dead.
+			if (_playerBoardCards[i][j - deadCount].getIsDead()) {
+				//If the card was captured (by ace of clubs) remove capture and unset the ace's capture.
+				if (_playerBoardCards[i][j - deadCount].getCaptured()) {
+					_playerCapturedCard[i == 1 ? 2 : 1].setCardRank(0);
+					_playerBoardCards[i][j - deadCount].setCaptured(false);
+				}
+				//If the card was the ace of clubs, free the card it had captured.
+				if (_playerCapturedCard[i].getCardRank() != 0 &&
+					_playerBoardCards[i][j - deadCount].getCardRank() == 1 &&
+					_playerBoardCards[i][j - deadCount].getCardSuit().getSuitName() == clubs) {
+					_playerCapturedCard[i].setCardRank(0);
+
+					for (int k = 0; k < _playerBoardCards[i == 1 ? 2 : 1].size(); k++) {
+						if (_playerBoardCards[i == 1 ? 2 : 1][k].getCaptured()) {
+							_playerBoardCards[i == 1 ? 2 : 1][k].setCaptured(false);
+							break;
+						}
 					}
 				}
+				// Add to the graveyard
+				_playerGraveyardCards[i].push_back(_playerBoardCards[i][j - deadCount]);
+				//If card is dead erase it from the list.
+				_playerBoardCards[i].erase(_playerBoardCards[i].begin() + j - deadCount);
+				//Increment removed cards.
+				deadCount++;
 			}
-			// Add to the graveyard
-			_player1GraveyardCards.push_back(_player1BoardCards[i - j]);
-			//If card is dead erase it from the list.
-			_player1BoardCards.erase(_player1BoardCards.begin() + i - j);
-			//Increment removed cards.
-			j++;
-		}
-	}
-
-	j = 0;
-	size = _player2BoardCards.size();
-
-	//Loop through all player 2 cards
-	for (int i = 0; i < size; i++) {
-		if (_player2BoardCards[i - j].getIsDead()) {
-			if (_player2BoardCards[i - j].getCaptured()) {
-				_player1CapturedCard.setCardRank(0);
-				_player2BoardCards[i - j].setCaptured(false);
-			}
-			if (_player2CapturedCard.getCardRank() != 0 &&
-				_player2BoardCards[i - j].getCardRank() == 1 &&
-				_player2BoardCards[i - j].getCardSuit().getSuitName() == clubs) {
-				_player2CapturedCard.setCardRank(0);
-
-				for (int k = 0; k < _player1BoardCards.size(); k++) {
-					if (_player1BoardCards[k].getCaptured()) {
-						_player1BoardCards[k].setCaptured(false);
-						break;
-					}
-				}
-			}
-			// Add to the graveyard
-			_player2GraveyardCards.push_back(_player2BoardCards[i - j]);
-			//If card is dead erase it from the list.
-			_player2BoardCards.erase(_player2BoardCards.begin() + i - j);
-			//Increment removed cards.
-			j++;
 		}
 	}
 }
@@ -264,15 +241,8 @@ bool Board::playCard(Player* player, Player* opponent, Card& card) {
 
 	//Cards that are played to the board before being used.
 	if (card.getCardSuit().getSuitName() == clubs || card.getCardSuit().getSuitName() == hearts) {
-		std::vector<Card>* cards;
-
-		//Determine which board to add the card to.
-		if (player->getPlayerNumber() == 1) {
-			cards = &_player1BoardCards;
-		}
-		else {
-			cards = &_player2BoardCards;
-		}
+		//Determine which board to apply cards to.
+		std::vector<Card>* cards = &_playerBoardCards[player->getPlayerNumber()];
 
 		//Check if board size is less than limit.
 		if (cards->size() < GameParameters::boardSize) {
@@ -307,9 +277,10 @@ bool Board::playCard(Player* player, Player* opponent, Card& card, Card& target)
 			//If succeeds remove card from hand and reduce player energy by card cost.
 			player->setCurrentEnergy(player->getCurrentEnergy() - card.getCardEnergyCost());
 
-			player->removeHandCard(card);
 			// Then add to graveyard
 			getFriendlyGraveyardCards(player).push_back(card);
+
+			player->removeHandCard(card);
 			
 			// Card played successfully.
 			return true;
@@ -324,127 +295,83 @@ std::vector<Card>& Board::getEnemyCards(Player* player) {
 	//Make sure all dead cards are removed before getting cards.
 	removeDeadCards();
 
-	if (player->getPlayerNumber() == 1) {
-		return _player2BoardCards;
-	}
-	else {
-		return _player1BoardCards;
-	}
+	//Return player 2's cards if player 1 and vice versa.
+	return _playerBoardCards[player->getEnemyPlayerNumber()];
 }
 
 bool Board::effectEnemyKingOfHearts(Player* player, Effect effect) {
 	//Make sure all dead cards are removed before getting cards.
 	removeDeadCards();
 
-	if (player->getPlayerNumber() == 1) {
-		for (int i = 0; i < _player2BoardCards.size(); i++) {
-			if (_player2BoardCards[i].getCardRank() == 13 && _player2BoardCards[i].getCardSuit().getSuitName() == hearts) {
-				return effect.applyEffect(&_player2BoardCards[i]);
-			}
-		}
-	}
-	else {
-		for (int i = 0; i < _player1BoardCards.size(); i++) {
-			if (_player1BoardCards[i].getCardRank() == 13 && _player1BoardCards[i].getCardSuit().getSuitName() == hearts) {
-				return effect.applyEffect(&_player1BoardCards[i]);
-			}
-		}
+	//Try get enemy king of hearts.
+	Card* king = getEnemyKingOfHearts(player);
+
+	//If king doesn't exist return false.
+	if (king == nullptr) {
+		return false;
 	}
 
-	return false;
+	//Otherwise apply effect to king.
+	return effect.applyEffect(king);
 }
 
 std::vector<Card>& Board::getFriendlyCards(Player* player) {
 	//Make sure all dead cards are removed before getting cards.
 	removeDeadCards();
 
-	if (player->getPlayerNumber() == 1) {
-		return _player1BoardCards;
-	}
-	else {
-		return _player2BoardCards;
-	}
+	return _playerBoardCards[player->getPlayerNumber()];
 }
 
 std::vector<Card>& Board::getFriendlyGraveyardCards(Player* player) {
+	//Make sure all dead cards are removed before getting cards.
 	removeDeadCards();
 
-	if (player->getPlayerNumber() == 1) {
-		return _player1GraveyardCards;
-	}
-	else {
-		return _player2GraveyardCards;
+	return _playerGraveyardCards[player->getPlayerNumber()];
+}
+
+void Board::turnCardsInto11Aces(std::map<int, std::vector<Card>> map) {
+
+	//Loop through both players.
+	for (int i = 0; i < map.size(); i++) {
+		//Loop through all player board cards.
+		for (int j = 0; j < map[i].size(); j++) {
+			if (map[i][j].getCardRank() == 1) {
+				map[i][j].setCardEnergyCost(11);
+
+				//New max health should be 22 if a club, and 11 if a heart.
+				int newMaxHealth = (map[i][j].getCardSuit().getSuitName() == clubs ? 22 : 11);
+
+				//New current health should be the new max health minus the current missing health (max - current).
+				map[i][j].setCardHealth(newMaxHealth -
+					(map[i][j].getCardMaxHealth() - map[i][j].getCardHealth()));
+
+				//Set new max health.
+				map[i][j].setMaxHealth(newMaxHealth);
+			}
+		}
 	}
 }
 
 void Board::turnBoardCardsInto11Aces()
 {
-	for (int i = 0; i < _player1BoardCards.size(); i++) {
-		if (_player1BoardCards[i].getCardRank() == 1) {
-			_player1BoardCards[i].setCardEnergyCost(11);
-
-			_player1BoardCards[i].setCardHealth((_player1BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player1BoardCards[i].getCardMaxHealth() - _player1BoardCards[i].getCardHealth()));
-
-			_player1BoardCards[i].setMaxHealth((_player1BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
-		}
-	}
-
-	for (int i = 0; i < _player2BoardCards.size(); i++) {
-		if (_player2BoardCards[i].getCardRank() == 1) {
-			_player2BoardCards[i].setCardEnergyCost(11);
-
-			_player2BoardCards[i].setCardHealth((_player2BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player2BoardCards[i].getCardMaxHealth() - _player2BoardCards[i].getCardHealth()));
-
-			_player2BoardCards[i].setMaxHealth((_player2BoardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
-		}
-	}
+	turnCardsInto11Aces(_playerBoardCards);
 }
 
 void Board::turnGraveyardCardsInto11Aces()
 {
-	for (int i = 0; i < _player1GraveyardCards.size(); i++) {
-		if (_player1GraveyardCards[i].getCardRank() == 1) {
-			_player1GraveyardCards[i].setCardEnergyCost(11);
-
-			_player1GraveyardCards[i].setCardHealth((_player1GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player1GraveyardCards[i].getCardMaxHealth() - _player1GraveyardCards[i].getCardHealth()));
-
-			_player1GraveyardCards[i].setMaxHealth((_player1GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
-		}
-	}
-
-	for (int i = 0; i < _player2GraveyardCards.size(); i++) {
-		if (_player2GraveyardCards[i].getCardRank() == 1) {
-			_player2GraveyardCards[i].setCardEnergyCost(11);
-
-			_player2GraveyardCards[i].setCardHealth((_player2GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11) - (_player2GraveyardCards[i].getCardMaxHealth() - _player2GraveyardCards[i].getCardHealth()));
-
-			_player2GraveyardCards[i].setMaxHealth((_player2GraveyardCards[i].getCardSuit().getSuitName() == clubs ? 22 : 11));
-		}
-	}
+	turnCardsInto11Aces(_playerGraveyardCards);
 }
 
 bool Board::getIsEnemyAttackable(Player* player) {
 	//Set flag to true by default.
 	bool attackable = true;
 
-	if (player->getPlayerNumber() == 1) {
-		for (Card card : _player2BoardCards) {
-			if (card.getCardSuit().getSuitName() == clubs) {
-				//If found a club, set flag to false.
-				attackable = false;
-				//End loop.
-				break;
-			}
-		}
-	}
-	else {
-		for (Card card : _player1BoardCards) {
-			if (card.getCardSuit().getSuitName() == clubs) {
-				//If found a club, set flag to false.
-				attackable = false;
-				//End loop.
-				break;
-			}
+	for (Card card : _playerBoardCards[player->getEnemyPlayerNumber()]) {
+		if (card.getCardSuit().getSuitName() == clubs) {
+			//If found a club, set flag to false.
+			attackable = false;
+			//End loop.
+			break;
 		}
 	}
 
@@ -525,7 +452,7 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 					//tryPlayCardToEffectable(player, opponent, card);
 					// 11 Ace - Heal all friendly minions by 5 every turn while on the board.
 					card.setIsUsable(false);
-					return aceHeartsEffectable(player);
+					return applyAceHeartsEffect(player);
 					break;
 				case clubs:
 					/*
@@ -534,8 +461,13 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 					The captured does not start taking damage until the turn after the capture.
 					*/
 					//tryPlayCardToEffectable(player, opponent, card);
-					if (!aceHasCapturedCard(player)) {
+					if (target.getCardRank() == 0) {
+						return false;
+					}
+
+					if (!getPlayersAceOfClubsHasCapturedCard(player)) {
 						card.setIsUsable(false);
+
 						return tryPlayCardToEffectable(player, opponent, card, target);
 					}
 					break;
@@ -543,6 +475,7 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 					// 11 Ace - Instakills anything it is applied to.
 					effect = Effect(false, damage, 2000.f);
 					card.setEffect(effect);
+
 					return tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case diamonds:
@@ -557,6 +490,10 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 			}
 			
 			else {
+				if (target.getCardRank() == 0) {
+					return tryPlayCardToEffectable(player, opponent, card);
+				}
+
 				return tryPlayCardToEffectable(player, opponent, card, target);
 			}
 
@@ -566,10 +503,18 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 			switch (card.getCardSuit().getSuitName()) {
 				case hearts:
 					// effect handled elsewhere
+					if (target.getCardRank() == 0) {
+						return tryPlayCardToEffectable(player, opponent, card);
+					}
+
 					tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case clubs:
 					// damage between 5 and 20
+					if (target.getCardRank() == 0) {
+						return tryPlayCardToEffectable(player, opponent, card);
+					}
+
 					tryPlayCardToEffectable(player, opponent, card, target);
 					card.generateJackDamage();
 					break;
@@ -593,7 +538,7 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 				case hearts:
 					// Graveyard
 					// Bring back the next numbered card from the graveyard once every 3 turns 
-					if (queenHeartsEffectable(player)) {
+					if (applyQueenHeartsEffect(player)) {
 						card.setIsUsable(false);
 						return true;
 					}
@@ -607,18 +552,18 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 					// hearts elsewhere
 				case clubs:
 					// Damage dealt is spread evenly across all enemy minions.
-					if (queenClubsEffectable(player)) {
+					if (applyQueenClubsEffect(player)) {
 						card.setIsUsable(false);
 						return true;
 					}
 					break;
 				case spades:
 					// Halves all enemy damage dealt for 2 turns.
-					return queenSpadeEffectable(player);
+					return applyQueenSpadeEffect(player);
 					break;
 				case diamonds:
 					// Bring back one non-ace from graveyard (then Queen disappears).
-					if (queenDiamondEffectable(player)) {
+					if (applyQueenDiamondEffect(player)) {
 						return true;
 					}
 					else {
@@ -646,16 +591,20 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 				case clubs:
 					// King - Has 40 health instead of 20. Deals 5 damage instead of 10.
 					// Should be in card / hardcoded
+					if (target.getCardRank() == 0) {
+						return tryPlayCardToEffectable(player, opponent, card);
+					}
+
 					return tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case spades:
 					// King - Skips the opponent’s next turn.
 					// NON FUNCTIONAL
-					return kingSpadeEffectable(player);
+					return applyKingSpadeEffect(player);
 					break;
 				case diamonds:
 					// King - Rally effect. Grant all cards on board 10 overhealth.
-					if (kingDiamondEffectable(player)) {
+					if (applyKingDiamondEffect(player)) {
 						return true;
 					}
 					else {
@@ -671,9 +620,14 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 
 			//IF NORMAL CARD
 		default:
+			if (target.getCardRank() == 0) {
+				return tryPlayCardToEffectable(player, opponent, card);
+			}
+
 			return tryPlayCardToEffectable(player, opponent, card, target);
 			break;
 		}
+	
 	return false;
 }
 
@@ -687,11 +641,11 @@ bool Board::tryPlayCardToEffectable(Player* player, Player* opponent, Card& card
 	// Apply card to enemy.
 	if (card.getCardSuit().getSuitName() == clubs || card.getCardSuit().getSuitName() == spades) {
 
-		kingOfHeartsPresentOnEnemyBoard = isKingOfHeartsOnBoard(opponent);
+		kingOfHeartsPresentOnEnemyBoard = getEnemyHasKingOfHeartsOnBoard(opponent);
 
 		if (kingOfHeartsPresentOnEnemyBoard) {
 			if (card.getCardRank() == 1 && card.getCardSuit().getSuitName() == clubs && GameSystem::getMaxEnergy() >= 11) {
-				aceCaptureCard(player, getEnemyKingOfHearts(opponent));
+				applyAceOfClubsEffect(player, getEnemyKingOfHearts(opponent));
 			}
 			else if (effectEnemyKingOfHearts(player, card.getCardEffect())) {
 			}
@@ -716,13 +670,23 @@ bool Board::tryPlayCardToEffectable(Player* player, Player* opponent, Card& card
 		playerToApplyTo = player;
 	}
 
+	if (target.getCardRank() == 0 && (card.getCardSuit().getSuitName() == hearts || card.getCardSuit().getSuitName() == clubs)) {
+
+		if ((card.getCardSuit().getSuitName() == clubs && getIsEnemyAttackable(player) || (card.getCardSuit().getSuitName() == hearts))) {
+			return card.applyCardEffect(playerToApplyTo);
+		}
+		else {
+			return false;
+		}
+	}
+
 	// Make sure card exists as in the target cards.
 	for (int i = 0; i < cardsToApplyTo->size(); i++) {
 		// If card does exist, play the card.
 		if (&cardsToApplyTo->at(i) == &target) {
 			// If card is an ace of clubs do the capturing stuff.
 			if (card.getCardRank() == 1 && card.getCardSuit().getSuitName() == clubs && GameSystem::getMaxEnergy() >= 11) {
-				return aceCaptureCard(player, &target);
+				return applyAceOfClubsEffect(player, &target);
 			}
 
 			//Attempt to apply effect.
@@ -747,22 +711,14 @@ bool Board::jackDiamondEffectable(Player* player) {
 
 void Board::resetDamageDebuffs(Player* player)
 {
-	std::vector<Card>* cardsToReset;
-
-	if (player->getPlayerNumber() == 1) {
-		cardsToReset = &_player1BoardCards;
-	}
-	else {
-		cardsToReset = &_player2BoardCards;
-	}
+	std::vector<Card>* cardsToReset = &_playerBoardCards[player->getPlayerNumber()];
 
 	for (int i = 0; i < cardsToReset->size(); i++) {
 		cardsToReset->at(i).resetDamageDecrease();
 	}
 }
 
-// Where to record the turn this starts on (so it can occur every 3 ...)?
-bool Board::queenHeartsEffectable(Player* player) {
+bool Board::applyQueenHeartsEffect(Player* player) {
 
 	return graveyardTemplate(player, 1);
 
@@ -770,7 +726,6 @@ bool Board::queenHeartsEffectable(Player* player) {
 	
 }
 
-// Avoid copy paste between heart and diamond
 bool Board::graveyardTemplate(Player* player, int num) {
 
 	//Allow player to choose card / player to apply effect to.
@@ -869,7 +824,7 @@ bool Board::graveyardTemplate(Player* player, int num) {
 
 }
 
-bool Board::queenClubsEffectable(Player* player) {
+bool Board::applyQueenClubsEffect(Player* player) {
 
 	std::vector<Card>* cardsToApplyTo = &getEnemyCards(player);
 
@@ -882,20 +837,9 @@ bool Board::queenClubsEffectable(Player* player) {
 
 }
 
-// For two turns implementation ...
-// Queen - Halves all enemy damage dealt for 2 turns.
-bool Board::queenSpadeEffectable(Player* player) {
+bool Board::applyQueenSpadeEffect(Player* player) {
 
-	std::vector<Card>* cardsToApplyTo = {};
-
-	// potential issue / may require different function in card (?)
-	if (player->getPlayerNumber() == 1) {
-		cardsToApplyTo = &_player2BoardCards;
-	}
-
-	else {
-		cardsToApplyTo = &_player1BoardCards;
-	}
+	std::vector<Card>* cardsToApplyTo = &getFriendlyCards(player);
 
 	for (int i = 0; i < cardsToApplyTo->size(); i++) {
 		cardsToApplyTo->at(i).setDamageDecreasePercent(0.5f);
@@ -905,16 +849,14 @@ bool Board::queenSpadeEffectable(Player* player) {
 
 }
 
-// Queen - Bring back one non-ace from graveyard (then Queen disappears).
-bool Board::queenDiamondEffectable(Player* player) {
+bool Board::applyQueenDiamondEffect(Player* player) {
 
 	return graveyardTemplate(player, 2);
 
 	// Will it dissapear itself as property of being a diamond or will this manually have to be handled (ie code from effectable?)
 }
 
-// King - Rally effect. Grant all cards on board 10 overhealth.
-bool Board::kingDiamondEffectable(Player* player) {
+bool Board::applyKingDiamondEffect(Player* player) {
 
 	std::vector<Card>* cardsToApplyTo = &getFriendlyCards(player);
 
@@ -932,29 +874,16 @@ bool Board::kingDiamondEffectable(Player* player) {
 
 }
 
-// King - Skips the opponent’s next turn.
-bool Board::kingSpadeEffectable(Player* player) {
+bool Board::applyKingSpadeEffect(Player* player) {
 	_system->setSkipTurn(true);
 	return true;
 }
 
-bool Board::isKingOfHeartsOnBoard(Player* opponent) {
+bool Board::getEnemyHasKingOfHeartsOnBoard(Player* opponent) {
 	// potential issue / may require different function in card (?)
 	std::vector<Card>* cardsToApplyTo = &getFriendlyCards(opponent);
 
-	for (int i = 0; i < cardsToApplyTo->size(); i++) {
-		// Enum?
-		if (cardsToApplyTo->at(i).getCardSuit().getSuitName() == hearts && cardsToApplyTo->at(i).getCardRank() == 13) {
-			// Then apply the damage to the king of hearts instead. Return true
-			if (cardsToApplyTo->at(i).getCaptured()) {
-				return false;
-			}
-			return true;
-		}
-	}
-
-	// Else, return false
-	return false;
+	return (getEnemyKingOfHearts(opponent) != nullptr);
 }
 
 Card* Board::getEnemyKingOfHearts(Player* opponent)
@@ -972,8 +901,7 @@ Card* Board::getEnemyKingOfHearts(Player* opponent)
 	return nullptr;
 }
 
-// 11 Ace - Heal all friendly minions by 5 every turn while on the board.
-bool Board::aceHeartsEffectable(Player* player) {
+bool Board::applyAceHeartsEffect(Player* player) {
 	
 	std::vector<Card>* cardsToApplyTo = &getFriendlyCards(player);
 
@@ -987,84 +915,46 @@ bool Board::aceHeartsEffectable(Player* player) {
 
 }
 
-bool Board::aceHasCapturedCard(Player* player)
+bool Board::getPlayersAceOfClubsHasCapturedCard(Player* player)
 {
-	if (player->getPlayerNumber() == 1) {
-		return _player1CapturedCard.getCardRank() != 0;
-	}
-	else {
-		return _player2CapturedCard.getCardRank() != 0;
-	}
+	return (_playerCapturedCard[player->getPlayerNumber()].getCardRank() != 0);
 }
 
-bool Board::aceCaptureCard(Player* player, Card* card)
+bool Board::applyAceOfClubsEffect(Player* player, Card* card)
 {
-	if (aceHasCapturedCard(player)) {
+	if (getPlayersAceOfClubsHasCapturedCard(player)) {
 		return false;
 	}
 
-	if (player->getPlayerNumber() == 1 &&
-		_player2CapturedCard.getCardRank() != 0 &&
+	if (_playerCapturedCard[player->getEnemyPlayerNumber()].getCardRank() != 0 &&
 		card->getCardRank() == 1 &&
 		card->getCardSuit().getSuitName() == clubs) {
 
 		std::vector<Card>* cards = &getFriendlyCards(player);
 
 		for (int i = 0; i < cards->size(); i++) {
-			if (cards->at(i).getCardRank() == _player2CapturedCard.getCardRank() &&
-				cards->at(i).getCardSuit().getSuitName() == _player2CapturedCard.getCardSuit().getSuitName()) {
-				cards->at(i).setCaptured(false);
-			}
+			cards->at(i).setCaptured(false);
 		}
-		_player2CapturedCard.setCardRank(0);
-	}
-	else if (player->getPlayerNumber() == 2 &&
-		_player1CapturedCard.getCardRank() != 0 &&
-		card->getCardRank() == 1 &&
-		card->getCardSuit().getSuitName() == clubs){
-
-		std::vector<Card>* cards = &getFriendlyCards(player);
-
-		for (int i = 0; i < cards->size(); i++) {
-			if (cards->at(i).getCardRank() == _player1CapturedCard.getCardRank() &&
-				cards->at(i).getCardSuit().getSuitName() == _player1CapturedCard.getCardSuit().getSuitName()) {
-				cards->at(i).setCaptured(false);
-			}
-		}
-		_player1CapturedCard.setCardRank(0);
+		_playerCapturedCard[player->getEnemyPlayerNumber()].setCardRank(0);
 	}
 
 	card->setCaptured(true);
 
-	if (player->getPlayerNumber() == 1) {
-		_player1CapturedCard = *card;
-	}
-	else {
-		_player2CapturedCard = *card;
-	}
+	_playerCapturedCard[player->getPlayerNumber()];
 
 	return true;
 }
 
-bool Board::aceDamageCard(Player* player)
+bool Board::applyAceOfClubsDamage(Player* player)
 {
 	Effect effect(false, damage, 11.f);
 
 	std::vector<Card>* cards = &getEnemyCards(player);
 
-	if (player->getPlayerNumber() == 1 && _player1CapturedCard.getCardRank() != 0) {
+	if (_playerCapturedCard[player->getPlayerNumber()].getCardRank() != 0) {
 		for (int i = 0; i < cards->size(); i++) {
-			if (cards->at(i).getCardRank() == _player1CapturedCard.getCardRank() &&
-				cards->at(i).getCardSuit().getSuitName() == _player1CapturedCard.getCardSuit().getSuitName()) {
-				cards->at(i).applyEffect(effect);
-			}
-		}
-		
-	}
-	else if (player->getPlayerNumber() == 2 && _player2CapturedCard.getCardRank() != 0) {
-		for (int i = 0; i < cards->size(); i++) {
-			if (cards->at(i).getCardRank() == _player2CapturedCard.getCardRank() &&
-				cards->at(i).getCardSuit().getSuitName() == _player2CapturedCard.getCardSuit().getSuitName()) {
+			if (cards->at(i).getCardRank() == _playerCapturedCard[player->getPlayerNumber()].getCardRank() &&
+				cards->at(i).getCardSuit().getSuitName() == _playerCapturedCard[player->getPlayerNumber()].getCardSuit().getSuitName()) {
 				cards->at(i).applyEffect(effect);
 			}
 		}
@@ -1079,14 +969,7 @@ bool Board::aceDamageCard(Player* player)
 }
 
 void Board::setPlayerCardsUsable(Player* player) {
-	std::vector<Card>* cards;
-
-	if (player->getPlayerNumber() == 1) {
-		cards = &_player1BoardCards;
-	}
-	else {
-		cards = &_player2BoardCards;
-	}
+	std::vector<Card>* cards = &getFriendlyCards(player);
 
 	//Loop through all of player's cards and set them as usable.
 	for (int i = 0; i < cards->size(); i++) {
@@ -1096,7 +979,7 @@ void Board::setPlayerCardsUsable(Player* player) {
 			!(cards->at(i).getCardRank() == 1 &&
 				cards->at(i).getCardSuit().getSuitName() == clubs &&
 				GameSystem::getMaxEnergy() >= 11 &&
-				(player->getPlayerNumber() == 1 ? _player1CapturedCard : _player2CapturedCard).getCardRank() != 0)
+				(_playerCapturedCard[player->getPlayerNumber()]).getCardRank() != 0)
 			) {
 			cards->at(i).setIsUsable(true);
 		}
@@ -1110,23 +993,15 @@ sf::Sprite Board::cutCard(Card card) {
 	cardSprite.setTextureRect(
 		sf::IntRect(
 			sf::Vector2i(
-				(card.getCardRank() - 1) * GameParameters::tileWidth,
-				(card.getCardSuit().getSuitName() - 1) * GameParameters::tileHeight),
+				(card.getCardRank() - 1) * (GameParameters::tileWidth / 2),
+				(card.getCardSuit().getSuitName() - 1) * (GameParameters::tileHeight / 2)),
 			sf::Vector2i(
-				GameParameters::tileWidth,
-				GameParameters::tileHeight)));
+				(GameParameters::tileWidth / 2),
+				(GameParameters::tileHeight / 2))));
 
 	//Return cut sprite.
 	return cardSprite;
 }
-
-// Implement turn number tracker for Queen Spades and Queen Hearts
-// AND king skipping (spades)
-
-// Return the tile a card is on
-//? Board::returnCardTile(Card card) {
-//
-//}
 
 void Board::changeTileToOccupied(int xVal, int yVal) {
 	/*
@@ -1156,20 +1031,25 @@ Tile Board::getTileFromBoardtiles(int xVal, int yVal) {
 
 sf::Sprite Board::setPositionRelativeToCardDescBar(Tile tile, sf::Sprite sprite, int xOffset, int yOffset)
 {
-	sprite.setPosition((GameParameters::tileWidth + GameParameters::cardDescBarWidth) * tile.getX() + xOffset + GameParameters::tileWidth,
-		GameParameters::tileHeight * tile.getY() + GameParameters::healthBarHeight + yOffset);
+	sprite.setPosition((GameParameters::tileWidth + GameParameters::cardDescBarWidth) * tile.getX() + xOffset * 2 + GameParameters::tileWidth,
+		GameParameters::tileHeight * tile.getY() + GameParameters::healthBarHeight + yOffset * 2);
 	return sprite;
 }
 
 sf::Text Board::setPositionRelativeToCardDescBar(Tile tile, sf::Text sprite, int xOffset, int yOffset) {
-	sprite.setPosition((GameParameters::tileWidth + GameParameters::cardDescBarWidth) * tile.getX() + xOffset + GameParameters::tileWidth,
-		GameParameters::tileHeight * tile.getY() + GameParameters::healthBarHeight + yOffset);
+	sprite.setPosition((GameParameters::tileWidth + GameParameters::cardDescBarWidth) * tile.getX() + xOffset * 2 + GameParameters::tileWidth,
+		GameParameters::tileHeight * tile.getY() + GameParameters::healthBarHeight + yOffset * 2);
 	return sprite;
 }
 
 std::vector<std::map<int, std::vector<Tile>>*> Board::getTileMaps()
 {
 	return { &_playerHandTiles, &_playerBoardTiles, &_playerGraveyardTiles };
+}
+
+std::map<int, Tile> Board::getPlayerTargetTiles()
+{
+	return _playerTargetTiles;
 }
 
 void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) {
@@ -1204,6 +1084,8 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 			p = p2;
 		}
 
+		_playerTargetTiles[i] = Tile(3, (p->getPlayerNumber() == 1 ? 4 : 1), true, GameParameters::tileWidth, GameParameters::tileHeight, sf::Color::Blue);
+
 		std::vector<std::vector<Card>> currentCards = {
 			p->getHand(),
 			getFriendlyCards(p),
@@ -1231,25 +1113,25 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 				sf::Sprite s;
 				sf::Text txt;
 				txt.setFont(GameParameters::font);
-				txt.setCharacterSize(4);
+				txt.setCharacterSize(8);
 
-				//otherwise just show the back of the card the represent an "empty" board spot (can just not render maybe)
+				//otherwise just show the back of the card the represent card of not of the current player
 				if (p->getPlayerNumber() != GameParameters::turnNumber && k == 0 && j < currentCards[k].size()) {
 					s = sf::Sprite(GameParameters::spritesheet);
 
 					s.setTextureRect(
 						sf::IntRect(
 							sf::Vector2i(
-								(13) * GameParameters::tileWidth,
-								(0) * GameParameters::tileHeight),
+								(13) * GameParameters::tileWidth / 2,
+								(0) * GameParameters::tileHeight / 2),
 							sf::Vector2i(
-								GameParameters::tileWidth,
-								GameParameters::tileHeight)));
+								GameParameters::tileWidth / 2,
+								GameParameters::tileHeight / 2)));
 					tile.setOccupied(true);
 				}
 
 				//cut card if exists
-				//only do this if there is a card in that hand slot
+				//only do this if there is a card in that slot
 				else if (j < currentCards[k].size()) {
 					//cut card
 					s = cutCard(currentCards[k][j]);
@@ -1301,18 +1183,18 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 						//Set the text to the value of the card's health and draw it.
 						txt.setString(std::to_string((int)currentCards[k][j].getCardHealth()));
 						txt.setColor(sf::Color(255, 0, 0, 255));
-						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 16));
+						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 15));
 
 
 						//Set the text to the value of the card's diamond effect and draw it.
 						txt.setString(std::to_string((int)currentCards[k][j].getEffectIncreases()));
 						txt.setColor(sf::Color(235, 134, 27, 255));
-						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 25));
+						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 24));
 
 						//SHOULD SHOW THE SPADE EFFECT BUT CURRENTLY DOESNT WORK.
 						txt.setString(std::to_string((int)(1.f / currentCards[k][j].getDamageDecrease())));
 						txt.setColor(sf::Color(0, 0, 0, 255));
-						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 34));
+						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 33));
 					}
 
 
@@ -1420,6 +1302,8 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 
 				window.draw(maps.at(i)->at(j + 1).at(k).getShape());
 
+				maps.at(i)->at(j + 1).at(k).getCardSpriteRef()->setScale(sf::Vector2f(2, 2));
+
 				if (maps.at(i)->at(j + 1).at(k).getBeingDragged()) {
 					dragged = &maps.at(i)->at(j + 1).at(k);
 				}
@@ -1432,13 +1316,16 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 		}
 	}
 
+	for (int i = 0; i < 2; i++) {
+		window.draw(_playerTargetTiles[i].getShape());
+	}
+
 	if (dragged != nullptr) {
 		sf::Sprite s = dragged->getCardSpriteVal();
 		//Middle of the card will be where the mouse is until released
-		s.setPosition(sf::Mouse::getPosition(window).x - (GameParameters::tileWidth / 2), sf::Mouse::getPosition(window).y - (GameParameters::tileHeight / 2));
+		s.setPosition(sf::Mouse::getPosition(window).x / GameSystem::getSizeDifference()["x"] - (GameParameters::tileWidth / 2), sf::Mouse::getPosition(window).y / GameSystem::getSizeDifference()["y"] - (GameParameters::tileHeight / 2));
 
 		dragged->setCardSprite(s);
 		window.draw(dragged->getCardSpriteVal());
 	}
 }
-

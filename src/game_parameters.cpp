@@ -30,13 +30,13 @@ std::vector<std::string> GameParameters::suitNames = {"noSuit", "hearts", "diamo
 // more useful here than in board (accessible from anywhere)
 // Sprites
 sf::Texture GameParameters::spritesheet;
-float GameParameters::tileWidth = 33;
-float GameParameters::tileHeight = 45;
-float GameParameters::cardDescBarWidth = 16;
-float GameParameters::healthBarHeight = 20;
+float GameParameters::tileWidth = 33 * 2;
+float GameParameters::tileHeight = 45 * 2;
+float GameParameters::cardDescBarWidth = 16 * 2;
+float GameParameters::healthBarHeight = 20 * 2;
 // Normal board
 int GameParameters::windowWidth = ((int)GameParameters::tileWidth + (int)GameParameters::cardDescBarWidth) * 16;
-int GameParameters::windowHeight = (int)GameParameters::tileHeight * 6 + (int)GameParameters::healthBarHeight * 2;
+int GameParameters::windowHeight = ((int)GameParameters::tileHeight * 6 + (int)GameParameters::healthBarHeight * 2);
 sf::Font GameParameters::font;
 sf::Sprite GameParameters::cardDescBar;
 sf::Sprite GameParameters::cardEnergyBar;

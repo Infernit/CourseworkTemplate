@@ -89,6 +89,7 @@ void Tile::setBeingDragged(bool value)
 void Tile::drawCardDescBarSprite(sf::RenderWindow& window)
 {
 	for (int i = 0; i < _cardDescBarSprite.size(); i++) {
+		_cardDescBarSprite[i].setScale(sf::Vector2f(2, 2));
 		window.draw(_cardDescBarSprite[i]);
 	}
 	for (int i = 0; i < _cardDescBarText.size(); i++) {
