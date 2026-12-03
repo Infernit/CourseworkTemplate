@@ -118,7 +118,13 @@ int main()
 			}
 		}
 		else {
-			system.update(0.f, window);
+			//Calculate dt
+			static sf::Clock clock;
+			const float dt = clock.restart().asSeconds();
+
+			system.update(dt, window);
+
+			sf::sleep(sf::seconds(0.017f));
 		}
 	}
 

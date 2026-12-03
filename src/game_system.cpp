@@ -48,6 +48,9 @@ void GameSystem::init() {
 	_draggingCard = false;
 	_cardBeingDragged = nullptr;
 	_cardDraggedFrom = nullptr;
+
+	_sizeDifference["x"] = 1.f;
+	_sizeDifference["y"] = 1.f;
 }
 
 // Instantiates player1 & player2
@@ -59,11 +62,8 @@ void GameSystem::createPlayers(bool isP2Ai) {
 void GameSystem::update(const float& dt, sf::RenderWindow& window)
 {
 	sf::Vector2i mousePos = sf::Mouse::getPosition(window);
-
-	// breakpoint to check mouse position
-	// Continously calculates as prog runs (good)
-	int currentTileX = mousePos.x / GameParameters::tileWidth;
-	int currentTileY = mousePos.y / GameParameters::tileHeight;
+	mousePos.x /= _sizeDifference["x"];
+	mousePos.y /= _sizeDifference["y"];
 
 	// if it's the ai's turn, let it play and then end its turn automatically
 	if (_turn == 2 && _player2.get()->getIsAI()) {
@@ -87,7 +87,21 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 			window.close();
 		}
 
+		if (event.type == sf::Event::Resized) {
+			//try and figure out stuff in here
+
+			_sizeDifference["x"] = (float)window.getSize().x / (float)GameParameters::windowWidth;
+
+			_sizeDifference["y"] = (float)window.getSize().y / (float)GameParameters::windowHeight;
+
+			render(window);
+			window.display();
+		}
+
 		if (event.type == sf::Event::MouseButtonPressed) {
+
+			std::cout << mousePos.x << std::endl;
+			std::cout << mousePos.y << std::endl;
 
 			if (event.mouseButton.button == sf::Mouse::Left) {
 
@@ -146,7 +160,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 											_cardBeingDragged = &_cardDraggedFrom->at(k);
 										}
 									}
-									
+
 									break;
 								case 1:
 									_cardDraggedFrom = &(j == 1 ?
@@ -201,6 +215,23 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 						_tileBeingDragged->getY() * GameParameters::tileHeight + GameParameters::healthBarHeight);
 					_board.get()->renderBoard(_player1.get(), _player2.get(), window);
 					window.display();
+				}
+
+				for (int i = 0; i < 2; i++) {
+					if (_board.get()->getPlayerTargetTiles()[i].getShape().getGlobalBounds().contains(
+						static_cast<float>(mousePos.x),
+						static_cast<float>(mousePos.y)) && _draggingCard) {
+						//try apply the card to the player
+
+						if (_board.get()->playCardRankAndSuit(
+							i == 1 ? _player1.get() : _player2.get(),
+							i == 1 ? _player2.get() : _player1.get(),
+							*_cardBeingDragged)) {
+
+							render(window);
+							window.display();
+						}
+					}
 				}
 
 				std::vector<std::map<int, std::vector<Tile>>*> mapsToCheck = _board.get()->getTileMaps();
@@ -401,7 +432,7 @@ void GameSystem::nextTurn()
 	player->setCurrentEnergy(_maxEnergy);
 
 	player->fillHand();
-	_board.get()->aceDamageCard(player);
+	_board.get()->applyAceOfClubsDamage(player);
 
 	_board.get()->setPlayerCardsUsable(player);
 
@@ -456,6 +487,11 @@ Board* GameSystem::getBoard()
 	return _board.get();
 }
 
+std::map<std::string, float> GameSystem::getSizeDifference()
+{
+	return _sizeDifference;
+}
+
 //___________________________//
 //          SETTERS          //
 //___________________________//
@@ -473,3 +509,4 @@ void GameSystem::setSkipTurn(bool value)
 //___________________________________//
 int GameSystem::_playerNumber = 0;
 int GameSystem::_maxEnergy = GameParameters::startingEnergy;
+std::map<std::string, float> GameSystem::_sizeDifference;

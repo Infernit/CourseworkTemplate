@@ -31,11 +31,11 @@ void Deck::eraseAt(int index) {
 Card Deck::drawNextCard(std::vector<Card>& hand) {
 	//Best i can do for now
 	if (_cards.size() == 0) {
-		Card card;
-		return card;
+		return Card();
 	}
 
 	Card card;
+
 	int spellCount = 0;
 	int minionCount = 0;
 

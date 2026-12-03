@@ -59,10 +59,17 @@ public:
 	/// Gets the cards on the board for the player parameter.
 	/// </summary>
 	/// <param name="player">Player to get the cards of.</param>
-	/// <returns>Player's cards.</returns>
+	/// <returns>Player's board cards.</returns>
 	std::vector<Card>& getFriendlyCards(Player* player);
 
+	/// <summary>
+	/// Gets the cards in the graveyard for the player parameter.
+	/// </summary>
+	/// <param name="player">Player to get the cards of.</param>
+	/// <returns>Player's graveyard cards.</returns>
 	std::vector<Card>& getFriendlyGraveyardCards(Player* player);
+
+	
 
 	void turnBoardCardsInto11Aces();
 
@@ -93,7 +100,7 @@ public:
 	/// </summary>
 	void removeDeadCards();
 
-	bool playCardRankAndSuit(Player* player, Player* opponent, Card& card, Card& target);
+	bool playCardRankAndSuit(Player* player, Player* opponent, Card& card, Card& target = Card());
 
 	/// <summary>
 	/// Tries to apply the effect of a card to an effectable target.
@@ -102,31 +109,31 @@ public:
 	/// <param name="opponent">Opponent of player who played the card.</param>
 	/// <param name="card">Reference to card played.</param>
 	/// <returns>True if card was played, otherwise false.</returns>
-	bool tryPlayCardToEffectable(Player* player, Player* opponent, Card& card, Card& target);
+	bool tryPlayCardToEffectable(Player* player, Player* opponent, Card& card, Card& target = Card());
 	bool jackSpadeEffectable(Player* opponent);
 	bool jackDiamondEffectable(Player* player);
 	
 	void resetDamageDebuffs(Player* player);
 
-	bool queenHeartsEffectable(Player* player);
-	bool queenClubsEffectable(Player* player);
-	bool queenSpadeEffectable(Player* player);
-	bool queenDiamondEffectable(Player* player);
+	bool applyQueenHeartsEffect(Player* player);
+	bool applyQueenClubsEffect(Player* player);
+	bool applyQueenSpadeEffect(Player* player);
+	bool applyQueenDiamondEffect(Player* player);
 
 	bool graveyardTemplate(Player* player, int num);
 
-	bool kingSpadeEffectable(Player* player);
-	bool kingDiamondEffectable(Player* player);
-	bool isKingOfHeartsOnBoard(Player* opponent); 
+	bool applyKingSpadeEffect(Player* player);
+	bool applyKingDiamondEffect(Player* player);
+	bool getEnemyHasKingOfHeartsOnBoard(Player* opponent); 
 	Card* getEnemyKingOfHearts(Player* opponent);
 
 	//bool aceSpadeEffectable(Player* player);
 	//bool aceDiamondEffectable(Player* player);
-	bool aceHeartsEffectable(Player* player);
+	bool applyAceHeartsEffect(Player* player);
 
-	bool aceHasCapturedCard(Player* player);
-	bool aceCaptureCard(Player* player, Card* card);
-	bool aceDamageCard(Player * player);
+	bool getPlayersAceOfClubsHasCapturedCard(Player* player);
+	bool applyAceOfClubsEffect(Player* player, Card* card);
+	bool applyAceOfClubsDamage(Player * player);
 
 	/// <summary>
 	/// Sets all cards of the referenced player to be usable.
@@ -159,26 +166,27 @@ public:
 
 	std::vector<std::map<int, std::vector<Tile>>*> getTileMaps();
 
+	std::map<int, Tile> getPlayerTargetTiles();
+
 private:
+	void turnCardsInto11Aces(std::map<int, std::vector<Card>> map);
+
+
+	GameSystem* _system;
+
 	/// <summary>
 	/// Vector containing all of player 1's cards on the board.
 	/// </summary>
-	std::vector<Card> _player1BoardCards;
+	std::map<int, std::vector<Card>> _playerBoardCards;
 
-	/// <summary>
-	/// Vector containing all of player 2's cards on the board.
-	/// </summary>
-	std::vector<Card> _player2BoardCards;
+	std::map<int, std::vector<Card>> _playerGraveyardCards;
 
-	Card _player1CapturedCard = Card();
-	Card _player2CapturedCard = Card();
+	std::map<int, Card> _playerCapturedCard;
 
-	std::vector<Card> _player1GraveyardCards;
-	std::vector<Card> _player2GraveyardCards;
-
-	GameSystem* _system;
+	
 
 	std::map<int, std::vector<Tile>> _playerBoardTiles;
 	std::map<int, std::vector<Tile>> _playerHandTiles;
 	std::map<int, std::vector<Tile>> _playerGraveyardTiles;
+	std::map<int, Tile> _playerTargetTiles;
 };

@@ -46,6 +46,7 @@ struct GameSystem {
 	int getTurn();
 	bool getSkipTurn();
 	Board* getBoard();
+	static std::map<std::string, float> getSizeDifference();
 	
 //___________________________//
 //          SETTERS          //
@@ -74,4 +75,6 @@ private:
 	sf::Sprite* _cardSpriteBeingDragged;
 	Tile* _tileBeingDragged;
 	std::vector<Card>* _cardDraggedFrom;
+
+	static std::map<std::string, float> _sizeDifference;
 };

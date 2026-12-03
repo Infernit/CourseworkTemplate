@@ -22,6 +22,7 @@ public:
 	bool doubleHandEnergyCost();
 
 	int getPlayerNumber();
+	int getEnemyPlayerNumber();
 	int getHealth();
 	int getCurrentEnergy();
 	void setCurrentEnergy(int value);
