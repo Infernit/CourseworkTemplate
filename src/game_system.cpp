@@ -96,6 +96,10 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 			if (event.type == sf::Event::Closed) {
 				window.close();
 			}
+			if (event.type == sf::Event::Resized) {
+				_sizeDifference["x"] = (float)window.getSize().x / (float)GameParameters::windowWidth;
+				_sizeDifference["y"] = (float)window.getSize().y / (float)GameParameters::windowHeight;
+			}
 		}
 
 		return;

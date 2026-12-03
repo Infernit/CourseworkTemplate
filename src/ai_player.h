@@ -8,7 +8,8 @@ class Card;
 /// the kinds of move the ai can make
 enum class AIMoveType {
 	PlayFromHand,   // play a card from the hand
-	UseBoardCard    // attack or heal with a card already on the AI's board
+	UseBoardCard,    // attack or heal with a card already on the AI's board
+	AttackPlayer    // Attack the opponent directly with a club on the AI's board.
 };
 
 /// one possible move the AI could make this turn
@@ -26,6 +27,7 @@ struct AIGoals {
 	float protectOwnCards;    // Keep the AI's damaged cards alive.
 	float buildBoard;         // Get more cards onto the AI's board.
 	float defendSelf;         // Keep a club on the board so the AI can't be attacked directly.
+	float damageOpponent;     // Damage the opponent directly, more urgent the closer they are to losing.
 };
 
 /// controls a player automatically when they are set as ai
@@ -43,10 +45,10 @@ private:
 	bool executeMove(const AIMove& move, Player* self, Player* opponent, Board* board);
 
 	/// Works out how urgent each goal is from the current state of the game.
-	AIGoals calculateGoals(Player* self, Board* board);
+	AIGoals calculateGoals(Player* self, Player* opponent, Board* board);
 
 	/// Scores a move by how much it helps the AI's current goals.
-	float scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Board* board);
+	float scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Player* opponent, Board* board);
 
 	/// How many moves the AI has made this turn (a safety limit).
 	int _movesThisTurn = 0;

@@ -19,6 +19,8 @@ static const float SPECIAL_CARD_SCORE = 6.0f;  // Flat value for face cards and 
 static const float SHIELD_VALUE = 0.3f;        // How much a diamond buff is worth just as protection.
 static const float DEBUFF_TURNS = 2.0f;        // How many turns a spade's debuff lasts.
 static const int MAX_MOVES_PER_TURN = 30;      // Safety limit so a turn can never go on forever.
+static const float PLAYER_DAMAGE_WEIGHT = 2.0f;    // How much damage to the player is worth, compared to card damage.
+static const float WINNING_MOVE_SCORE = 1000.0f;   // An attack that wins the game beats everything.
 
 // How much a card will actually deal (clubs) or heal (hearts),
 // including diamond buffs and spade debuffs on it.
@@ -43,17 +45,18 @@ bool AIPlayer::makeOneMove(Player* self, Player* opponent, Board* board) {
 		return false;
 	}
 
-	AIGoals goals = calculateGoals(self, board);
+	AIGoals goals = calculateGoals(self, opponent, board);
 	std::vector<AIMove> moves = generateMoves(self, board);
 
 	std::cout << "Goals - destroy: " << goals.destroyEnemyCards
 		<< ", protect: " << goals.protectOwnCards
 		<< ", build: " << goals.buildBoard
-		<< ", defend: " << goals.defendSelf << std::endl;
+		<< ", defend: " << goals.defendSelf
+		<< ", opponent: " << goals.damageOpponent << std::endl;
 
 	// Score every move against the goals.
 	for (int i = 0; i < moves.size(); i++) {
-		moves[i].score = scoreMove(moves[i], goals, self, board);
+		moves[i].score = scoreMove(moves[i], goals, self, opponent, board);
 	}
 
 	// Put the best moves first.
@@ -124,6 +127,10 @@ std::vector<AIMove> AIPlayer::generateMoves(Player* self, Board* board) {
 		for (int t = 0; t < targets.size(); t++) {
 			moves.push_back({ AIMoveType::UseBoardCard, i, t, isClub });
 		}
+		// Clubs can attack the opponent directly if the opponent has no clubs to block.
+		if (isClub && board->getIsEnemyAttackable(self)) {
+			moves.push_back({ AIMoveType::AttackPlayer, i, -1, true });
+		}
 	}
 
 	return moves;
@@ -138,6 +145,25 @@ bool AIPlayer::executeMove(const AIMove& move, Player* self, Player* opponent, B
 	// Make sure the target still exists before using it.
 	if (move.targetIndex >= (int)targets.size()) {
 		return false;
+	}
+
+	if (move.type == AIMoveType::AttackPlayer) {
+		if (move.cardIndex >= (int)friendly.size()) {
+			return false;
+		}
+
+		Card& card = friendly[move.cardIndex];
+		std::string name = cardName(card);
+
+		// No target card means "apply the card to the opponent player".
+		bool used = board->playCardRankAndSuit(self, opponent, card);
+
+		if (used) {
+			std::cout << "AI attacked the player with " << name
+				<< ". Player health: " << opponent->getHealth() << std::endl;
+		}
+
+		return used;
 	}
 
 	if (move.type == AIMoveType::PlayFromHand) {
@@ -182,7 +208,7 @@ bool AIPlayer::executeMove(const AIMove& move, Player* self, Player* opponent, B
 	}
 }
 
-AIGoals AIPlayer::calculateGoals(Player* self, Board* board) {
+AIGoals AIPlayer::calculateGoals(Player* self, Player* opponent, Board* board) {
 	std::vector<Card>& friendly = board->getFriendlyCards(self);
 	std::vector<Card>& enemy = board->getEnemyCards(self);
 	float boardSize = (float)GameParameters::boardSize;
@@ -226,13 +252,29 @@ AIGoals AIPlayer::calculateGoals(Player* self, Board* board) {
 		goals.defendSelf = 0.5f + 0.5f * healthLost;
 	}
 
+	// Damage opponent: always worth something, more urgent the closer they are to losing.
+	float opponentHealthLost = 1.0f - (float)opponent->getHealth() / GameParameters::maxPlayerHealth;
+	goals.damageOpponent = 0.5f + 0.5f * opponentHealthLost;
+
 	return goals;
 }
 
-float AIPlayer::scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Board* board) {
+float AIPlayer::scoreMove(const AIMove& move, const AIGoals& goals, Player* self, Player* opponent, Board* board) {
 	std::vector<Card>& hand = self->getHandRef();
 	std::vector<Card>& friendly = board->getFriendlyCards(self);
 	std::vector<Card>& enemy = board->getEnemyCards(self);
+
+	// A club attacking the opponent directly.
+	if (move.type == AIMoveType::AttackPlayer) {
+		float damage = effectStrength(friendly[move.cardIndex]);
+
+		// If this attack wins the game, nothing else matters.
+		if (damage >= opponent->getHealth()) {
+			return WINNING_MOVE_SCORE;
+		}
+
+		return goals.damageOpponent * damage * PLAYER_DAMAGE_WEIGHT;
+	}
 
 	// Moves using a card already on the AI's board.
 	if (move.type == AIMoveType::UseBoardCard) {
