@@ -82,8 +82,12 @@ private:
 	std::unique_ptr<Board> _board;
 
 	AIPlayer _ai;
+	sf::Clock _aiMoveClock;
+
+	bool _aiTurnInProgress = false;
 
 	bool _draggingCard;
+
 	Card* _cardBeingDragged;
 	sf::Sprite* _cardSpriteBeingDragged;
 	Tile* _tileBeingDragged;
