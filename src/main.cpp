@@ -18,16 +18,7 @@ int main()
 		(unsigned)GameParameters::windowHeight }),
 		"Cabard");
 
-	// State machine?
-
-	// START
-
 	sf::Event event;
-
-	// Render bg colour
-	window.clear(sf::Color(0, 0, 0));
-
-	window.display();
 
 	bool mainMenu = true;
 	gameState state = game;
@@ -80,6 +71,7 @@ int main()
 
 			}
 		}
+
 		else if (GameSystem::getGameOver()) {
 			if (state != gameOver) {
 				state = gameOver;
@@ -87,6 +79,13 @@ int main()
 				window.clear();
 				system.render(window, gameOver);
 				window.display();
+			}
+
+			while (window.pollEvent(event)) {
+
+				if (event.type == sf::Event::Closed) {
+					window.close();
+				}
 
 				if (event.type == sf::Event::MouseButtonPressed) {
 
@@ -99,18 +98,16 @@ int main()
 							mainMenu = true;
 							GameSystem::setGameOver(false);
 						}
-
 					}
-
 				}
-
 			}
-
 		}
 
 		else {
 			if (state != game) {
 				state = game;
+
+				system.init();
 
 				window.clear();
 				system.render(window, game);

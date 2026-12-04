@@ -419,12 +419,12 @@ void GameSystem::render(sf::RenderWindow& window, gameState state)
 
 		// Render ai start button
 		sf::Text buttonTxtAi;
-		buttonTxt.setFont(GameParameters::font);
-		buttonTxt.setCharacterSize(16);
-		buttonTxt.setPosition(Board::gridToPixels(3, 5));
-		buttonTxt.setColor(sf::Color(255, 255, 255));
-		buttonTxt.setString("Start Ai");
-		window.draw(buttonTxt);
+		buttonTxtAi.setFont(GameParameters::font);
+		buttonTxtAi.setCharacterSize(16);
+		buttonTxtAi.setPosition(Board::gridToPixels(3, 5));
+		buttonTxtAi.setColor(sf::Color(255, 255, 255));
+		buttonTxtAi.setString("Start Ai");
+		window.draw(buttonTxtAi);
 	}
 	else {
 		//Rendering for game over goes in here
@@ -436,14 +436,32 @@ void GameSystem::render(sf::RenderWindow& window, gameState state)
 		txt.setString("GAME OVER");
 		window.draw(txt);
 
+		txt.setFont(GameParameters::font);
+		txt.setCharacterSize(32);
+		txt.setPosition(Board::gridToPixels(9, 3));
+		txt.setColor(sf::Color(255, 255, 255));
+		std::string str = "PLAYER ";
+		str.append(_player1.get()->getHealth() <= 0 ? "2" : "1");
+		str.append(" WON!");
+		txt.setString(str);
+		window.draw(txt);
+
 		// Render back to menu button
 		sf::RectangleShape backToMenuButton;
-		backToMenuButton.setPosition(Board::gridToPixels(3, 4));
+		backToMenuButton.setPosition(Board::gridToPixels(9, 4));
 		backToMenuButton.setSize(Board::gridToPixels(5, 2));
 		backToMenuButton.setFillColor(sf::Color::Red);
 		window.draw(backToMenuButton);
 
 		_gameOverButton = backToMenuButton;
+
+		sf::Text backToMenuTxt;
+		backToMenuTxt.setFont(GameParameters::font);
+		backToMenuTxt.setCharacterSize(16);
+		backToMenuTxt.setPosition(Board::gridToPixels(9, 5));
+		backToMenuTxt.setColor(sf::Color(255, 255, 255));
+		backToMenuTxt.setString("Back to Menu");
+		window.draw(backToMenuTxt);
 	}
 	
 }
@@ -528,7 +546,7 @@ void GameSystem::raiseMaxEnergy() {
 //____________________________//
 // Returns the next player number
 int GameSystem::getNextPlayerNumber() {
-	GameSystem::_playerNumber++;
+	GameSystem::_playerNumber = (GameSystem::_playerNumber == 1 ? 2 : 1);
 	return GameSystem::_playerNumber;
 }
 
@@ -607,7 +625,7 @@ void GameSystem::setGameOver(bool value)
 //___________________________________//
 //          LOCAL VARIABLES          //
 //___________________________________//
-int GameSystem::_playerNumber = 0;
+int GameSystem::_playerNumber = 2;
 int GameSystem::_maxEnergy = GameParameters::startingEnergy;
 std::map<std::string, float> GameSystem::_sizeDifference;
 bool GameSystem::_gameOver = false;
