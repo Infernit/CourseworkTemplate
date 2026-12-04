@@ -69,6 +69,10 @@ public:
 	/// <returns>Player's graveyard cards.</returns>
 	std::vector<Card>& getFriendlyGraveyardCards(Player* player);
 
+	void pushToFrontOfGraveyard(Player* player, Card card);
+
+	void pushToFrontOfGraveyard(int pNum, Card card);
+
 	
 
 	void turnBoardCardsInto11Aces();
@@ -189,4 +193,6 @@ private:
 	std::map<int, std::vector<Tile>> _playerHandTiles;
 	std::map<int, std::vector<Tile>> _playerGraveyardTiles;
 	std::map<int, Tile> _playerTargetTiles;
+
+	void pushFrontGraveyard(std::vector<Card>* cards, Card card);
 };

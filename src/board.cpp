@@ -223,7 +223,8 @@ void Board::removeDeadCards() {
 					}
 				}
 				// Add to the graveyard
-				_playerGraveyardCards[i].push_back(_playerBoardCards[i][j - deadCount]);
+				pushToFrontOfGraveyard(i, _playerBoardCards[i][j - deadCount]);
+
 				//If card is dead erase it from the list.
 				_playerBoardCards[i].erase(_playerBoardCards[i].begin() + j - deadCount);
 				//Increment removed cards.
@@ -278,7 +279,7 @@ bool Board::playCard(Player* player, Player* opponent, Card& card, Card& target)
 			player->setCurrentEnergy(player->getCurrentEnergy() - card.getCardEnergyCost());
 
 			// Then add to graveyard
-			getFriendlyGraveyardCards(player).push_back(card);
+			pushToFrontOfGraveyard(player, card);
 
 			player->removeHandCard(card);
 			
@@ -329,6 +330,20 @@ std::vector<Card>& Board::getFriendlyGraveyardCards(Player* player) {
 	return _playerGraveyardCards[player->getPlayerNumber()];
 }
 
+void Board::pushToFrontOfGraveyard(Player* player, Card card) {
+
+	auto cards = &getFriendlyGraveyardCards(player);
+
+	pushFrontGraveyard(cards, card);
+}
+
+void Board::pushToFrontOfGraveyard(int pNum, Card card) {
+
+	auto cards = &_playerGraveyardCards[pNum];
+
+	pushFrontGraveyard(cards, card);
+}
+
 void Board::turnCardsInto11Aces(std::map<int, std::vector<Card>> map) {
 
 	//Loop through both players.
@@ -350,6 +365,17 @@ void Board::turnCardsInto11Aces(std::map<int, std::vector<Card>> map) {
 			}
 		}
 	}
+}
+
+void Board::pushFrontGraveyard(std::vector<Card>* cards, Card card)
+{
+	cards->push_back(card);
+
+	for (int i = cards->size() - 1; i > 0; i--) {
+		cards->at(i) = cards->at(i - 1);
+	}
+
+	cards->at(0) = card;
 }
 
 void Board::turnBoardCardsInto11Aces()
