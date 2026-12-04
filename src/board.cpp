@@ -99,6 +99,7 @@ Board::Board(GameSystem* system)  {
 	endTurnButton.setSize(Board::gridToPixels(2, 1));
 	endTurnButton.setFillColor(sf::Color::Red);
 	GameParameters::p1EndTurnButton = endTurnButton;
+	GameParameters::
 
 	endTurnButton.setPosition(Board::gridToPixels(16, 1));
 	GameParameters::p2EndTurnButton = endTurnButton;
