@@ -512,7 +512,9 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 					break;
 				case diamonds:
 					// 11 Ace - Fully restore energy plus gain an extra 11.
-					player->setCurrentEnergy(GameSystem::getMaxEnergy() + 11);
+					/// playCard subtracts this card's own cost afterwards, so add it back here,
+					/// otherwise the +11 bonus is cancelled out.
+					player->setCurrentEnergy(GameSystem::getMaxEnergy() + 11 + card.getCardEnergyCost());
 					return true;
 					break;
 				default:
@@ -539,7 +541,8 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 						return tryPlayCardToEffectable(player, opponent, card);
 					}
 
-					tryPlayCardToEffectable(player, opponent, card, target);
+					// Return whether the cleanse worked, so the board redraws straight away.
+					return tryPlayCardToEffectable(player, opponent, card, target);
 					break;
 				case clubs:
 					// damage between 5 and 20
@@ -547,15 +550,27 @@ bool Board::playCardRankAndSuit(Player* player, Player* opponent, Card& card, Ca
 						return tryPlayCardToEffectable(player, opponent, card);
 					}
 
-					tryPlayCardToEffectable(player, opponent, card, target);
-					card.generateJackDamage();
+					{
+						bool used = tryPlayCardToEffectable(player, opponent, card, target);
+						// Roll new random damage for the Jack's next attack.
+						card.generateJackDamage();
+						// Return whether the attack worked, so the board redraws straight away.
+						return used;
+					}
 					break;
 				case spades:
 					// Jack - Doubles mana cost of all cards in the opponent’s hand (to a cap of their max mana).
 					return jackSpadeEffectable(opponent);
 					break;
 				case diamonds:
-					return jackDiamondEffectable(player);
+					{
+						// Halving applies to the whole hand, including this Jack, which is still in it,
+						// so remember its cost and restore it before playCard charges it.
+						int jackCost = card.getCardEnergyCost();
+						bool applied = jackDiamondEffectable(player);
+						card.setCardEnergyCost(jackCost);
+						return applied;
+					}
 					break;
 				default:
 					break;
