@@ -33,7 +33,7 @@ void GameSystem::unhookPlayerKilled(Player* player) {
 //___________________________//
 // Runs on game initialisation
 void GameSystem::init() {
-	GameSystem::createPlayers(false);
+	GameSystem::createPlayers(_vsAI);
 
 	_maxEnergy = GameParameters::startingEnergy;
 	_player1.get()->setCurrentEnergy(_maxEnergy);
@@ -50,12 +50,14 @@ void GameSystem::init() {
 	_draggingCard = false;
 	_cardBeingDragged = nullptr;
 	_cardDraggedFrom = nullptr;
+	_aiTurnInProgress = false;
+	_ai = AIPlayer();
 }
 
 // Instantiates player1 & player2
 void GameSystem::createPlayers(bool isP2Ai) {
 	_player1 = std::make_unique<Player>(false, *this);
-	_player2 = std::make_unique<Player>(false, *this);
+	_player2 = std::make_unique<Player>(isP2Ai, *this);
 }
 
 void GameSystem::clean()
@@ -662,6 +664,10 @@ void GameSystem::setSkipTurn(bool value)
 	_skipNextTurn = value;
 }
 
+void GameSystem::setVsAI(bool value) {
+	_vsAI = value;
+}
+
 void GameSystem::setGameOver(bool value)
 {
 	_gameOver = value;
@@ -676,5 +682,5 @@ void GameSystem::setSizeDifference(std::map<std::string, float> value) {
 //___________________________________//
 int GameSystem::_playerNumber = 2;
 int GameSystem::_maxEnergy = GameParameters::startingEnergy;
-std::map<std::string, float> GameSystem::_sizeDifference;
+std::map<std::string, float> GameSystem::_sizeDifference = { { "x", 1.f },{ "y", 1.f } };
 bool GameSystem::_gameOver = false;

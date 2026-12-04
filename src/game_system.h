@@ -66,6 +66,7 @@ struct GameSystem {
 	static void setGameOver(bool value);
 
 	void setSizeDifference(std::map<std::string, float> value);
+	void setVsAI(bool value);
 
 private:
 //___________________________________//
@@ -85,6 +86,7 @@ private:
 	sf::Clock _aiMoveClock;
 
 	bool _aiTurnInProgress = false;
+	bool _vsAI = false;
 
 	bool _draggingCard;
 

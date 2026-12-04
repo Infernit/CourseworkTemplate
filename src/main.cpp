@@ -67,6 +67,7 @@ int main()
 							static_cast<float>(mousePos.x),
 							static_cast<float>(mousePos.y))) {
 
+							system.setVsAI(false);
 							mainMenu = false;
 							break;
 						}
@@ -75,7 +76,7 @@ int main()
 							static_cast<float>(mousePos.x),
 							static_cast<float>(mousePos.y))) {
 							// Player 2 is controlled by the ai in this mode
-							system.getPlayer2()->setIsAI(true);
+							system.setVsAI(true);
 
 							mainMenu = false;
 							break;
