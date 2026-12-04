@@ -81,12 +81,12 @@ Board::Board(GameSystem* system)  {
 	GameParameters::heart = temp;
 
 	sf::RectangleShape endTurnButton;
-	endTurnButton.setPosition(Board::gridToPixels(20, 5));
+	endTurnButton.setPosition(Board::gridToPixels(16, 5));
 	endTurnButton.setSize(Board::gridToPixels(2, 1));
 	endTurnButton.setFillColor(sf::Color::Red);
 	GameParameters::p1EndTurnButton = endTurnButton;
 
-	endTurnButton.setPosition(Board::gridToPixels(20, 1));
+	endTurnButton.setPosition(Board::gridToPixels(16, 1));
 	GameParameters::p2EndTurnButton = endTurnButton;
 
 	/*
