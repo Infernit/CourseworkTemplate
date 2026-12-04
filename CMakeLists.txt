@@ -16,7 +16,7 @@ set(SFML_INCS "lib/SFML/include")
 link_directories("${CMAKE_BINARY_DIR}/lib/SFML/lib")
 
 #### Practical 1 ####
-add_executable(testing 
+add_executable(Cabard 
 	"src/game_parameters.cpp" 
 	"src/main.cpp" 
 	"src/card.cpp" 
@@ -33,16 +33,16 @@ add_executable(testing
 	"src/ai_player.cpp"
 )
 
-target_include_directories(testing 
+target_include_directories(Cabard 
 	PRIVATE ${SFML_INCS}
 )
 
 #### Make sure it can find the spritesheet instead of just printing white squares
-target_compile_definitions(testing PRIVATE
+target_compile_definitions(Cabard PRIVATE
 	RESOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/res"
 )
 
-target_link_libraries(testing 
+target_link_libraries(Cabard 
 	sfml-graphics
 	sfml-window
 	sfml-system
