@@ -17,20 +17,6 @@ sf::Vector2f Board::getCardPosition(sf::Sprite cardSprite) {
 	return Board::pixelsToGrid(cardSprite.getPosition());
 }
 
-void Board::makeValidPlayTilesGlowGreen(int yValue) {
-	// Valid x for tiles
-	std::vector<int> xRanges = { 4, 5, 6, 7, 8 };
-
-	for (Tile tile : boardTiles) {
-		for (int x : xRanges) {
-			if (tile.getX() == x && tile.getY() == yValue) {
-				// Change colour ???
-
-			}
-		}
-	}
-}
-
 Board::Board(GameSystem* system)  {
 	_system = system;
 
