@@ -47,3 +47,6 @@ sf::RectangleShape GameParameters::p2EndTurnButton;
 
 sf::Text GameParameters::p1EndTurnText;
 sf::Text GameParameters::p2EndTurnText;
+
+sf::RectangleShape GameParameters::returnToMenuButton;
+sf::Text GameParameters::returnToMenuText;

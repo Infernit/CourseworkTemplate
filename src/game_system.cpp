@@ -48,9 +48,6 @@ void GameSystem::init() {
 	_draggingCard = false;
 	_cardBeingDragged = nullptr;
 	_cardDraggedFrom = nullptr;
-
-	_sizeDifference["x"] = 1.f;
-	_sizeDifference["y"] = 1.f;
 }
 
 // Instantiates player1 & player2
@@ -105,9 +102,6 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 
 		if (event.type == sf::Event::MouseButtonPressed) {
 
-			std::cout << mousePos.x << std::endl;
-			std::cout << mousePos.y << std::endl;
-
 			if (event.mouseButton.button == sf::Mouse::Left) {
 
 				if (GameParameters::p1EndTurnButton.getGlobalBounds().contains(
@@ -135,6 +129,17 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 
 					continue;
 				}
+
+				else if (GameParameters::returnToMenuButton.getGlobalBounds().contains(
+					static_cast<float>(mousePos.x),
+					static_cast<float>(mousePos.y))) {
+
+					_gameOver = true;
+
+					continue;
+				}
+
+
 
 				// Get tile the mouse clicked on. Prep for dragging.
 				std::vector<std::map<int, std::vector<Tile>>*> mapsToCheck = _board.get()->getTileMaps();
@@ -440,9 +445,18 @@ void GameSystem::render(sf::RenderWindow& window, gameState state)
 		txt.setCharacterSize(32);
 		txt.setPosition(Board::gridToPixels(9, 3));
 		txt.setColor(sf::Color(255, 255, 255));
-		std::string str = "PLAYER ";
-		str.append(_player1.get()->getHealth() <= 0 ? "2" : "1");
-		str.append(" WON!");
+		std::string str;
+		
+		if (_player1.get()->getHealth() <= 0) {
+			str = "Player 2 Won!";
+		}
+		else if (_player2.get()->getHealth() <= 0) {
+			str = "Player 1 Won!";
+		}
+		else {
+			str = "Game Was Forfeited";
+		}
+
 		txt.setString(str);
 		window.draw(txt);
 
@@ -620,6 +634,10 @@ void GameSystem::setSkipTurn(bool value)
 void GameSystem::setGameOver(bool value)
 {
 	_gameOver = value;
+}
+
+void GameSystem::setSizeDifference(std::map<std::string, float> value) {
+	_sizeDifference = value;
 }
 
 //___________________________________//

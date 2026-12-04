@@ -26,6 +26,8 @@ int main()
 	while (window.isOpen()) {
 
 		sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+		mousePos.x /= system.getSizeDifference()["x"];
+		mousePos.y /= system.getSizeDifference()["y"];
 
 		if (mainMenu) {
 			if (state != menu) {
@@ -41,6 +43,20 @@ int main()
 
 				if (event.type == sf::Event::Closed) {
 					window.close();
+				}
+
+				if (event.type == sf::Event::Resized) {
+
+					std::map<std::string, float> diff;
+
+					diff["x"] = (float)window.getSize().x / (float)GameParameters::windowWidth;
+					diff["y"] = (float)window.getSize().y / (float)GameParameters::windowHeight;
+
+					system.setSizeDifference(diff);
+
+					window.clear();
+					system.render(window, menu);
+					window.display();
 				}
 
 				if (event.type == sf::Event::MouseButtonPressed) {
@@ -85,6 +101,20 @@ int main()
 
 				if (event.type == sf::Event::Closed) {
 					window.close();
+				}
+
+				if (event.type == sf::Event::Resized) {
+
+					std::map<std::string, float> diff;
+
+					diff["x"] = (float)window.getSize().x / (float)GameParameters::windowWidth;
+					diff["y"] = (float)window.getSize().y / (float)GameParameters::windowHeight;
+
+					system.setSizeDifference(diff);
+
+					window.clear();
+					system.render(window, gameOver);
+					window.display();
 				}
 
 				if (event.type == sf::Event::MouseButtonPressed) {

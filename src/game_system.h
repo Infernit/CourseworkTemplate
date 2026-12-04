@@ -65,6 +65,8 @@ struct GameSystem {
 	void setSkipTurn(bool value);
 	static void setGameOver(bool value);
 
+	void setSizeDifference(std::map<std::string, float> value);
+
 private:
 //___________________________________//
 //          LOCAL VARIABLES          //

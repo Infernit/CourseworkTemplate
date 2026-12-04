@@ -97,6 +97,10 @@ struct GameParameters {
 	static sf::Text p1EndTurnText;
 	static sf::Text p2EndTurnText;
 
+	static sf::RectangleShape returnToMenuButton;
+
+	static sf::Text returnToMenuText;
+
 	/// <summary>
 	/// Width (in px) of a card tile (not including cardDescBarWidth) (currently 33).
 	/// </summary>

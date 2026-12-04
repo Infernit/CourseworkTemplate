@@ -101,6 +101,14 @@ Board::Board(GameSystem* system)  {
 	endTurnButton.setPosition(Board::gridToPixels(16, 1));
 	GameParameters::p2EndTurnButton = endTurnButton;
 
+	endTurnText.setPosition(sf::Vector2f(1335, 120));
+	endTurnText.setString("Return to Menu");
+	GameParameters::returnToMenuText = endTurnText;
+
+	endTurnButton.setPosition(Board::gridToPixels(20, 1));
+	endTurnButton.setFillColor(sf::Color::Green);
+	GameParameters::returnToMenuButton = endTurnButton;
+
 	/*
     bool draggingCard = false;
     
@@ -1296,6 +1304,9 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 
 	window.draw(GameParameters::p1EndTurnText);
 	window.draw(GameParameters::p2EndTurnText);
+
+	window.draw(GameParameters::returnToMenuButton);
+	window.draw(GameParameters::returnToMenuText);
 
 	// Text on screen to show turn number and energy
 	sf::Text turnNumberText;
