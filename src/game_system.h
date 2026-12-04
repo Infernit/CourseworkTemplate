@@ -9,6 +9,12 @@ class Board;
 class Tile;
 class Card;
 
+enum gameState {
+	menu,
+	game,
+	gameOver
+};
+
 struct GameSystem {
 //________________________________//
 //          CONSTRUCTORS          //
@@ -29,7 +35,7 @@ struct GameSystem {
 	void reset();
 	void clean();
 	void update(const float& dt, sf::RenderWindow& window);
-	void render(sf::RenderWindow& window);
+	void render(sf::RenderWindow& window, gameState state);
 
 	void nextTurn();
 	void playerKilledHandler(int playerNumber);
@@ -48,6 +54,8 @@ struct GameSystem {
 	Board* getBoard();
 	static std::map<std::string, float> getSizeDifference();
 	static bool getGameOver();
+	sf::RectangleShape getStartButton();
+	sf::RectangleShape getStartButtonAi();
 	
 //___________________________//
 //          SETTERS          //
@@ -79,6 +87,9 @@ private:
 	std::vector<Card>* _cardDraggedFrom;
 
 	static std::map<std::string, float> _sizeDifference;
+
+	sf::RectangleShape _startButton;
+	sf::RectangleShape _startButtonAi;
 
 	static bool _gameOver;
 };

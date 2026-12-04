@@ -167,12 +167,6 @@ bool Player::applyEffect(Effect effect) {
 	return true;
 }
 
-void Player::PlayerKilled(int playerNumber)
-{
-	//Player killed stuff
-	GameSystem::setGameOver(true);
-}
-
 std::vector<Card> Player::getHand() {
 	return _hand;
 }

@@ -59,6 +59,11 @@ void GameSystem::createPlayers(bool isP2Ai) {
 	_player2 = std::make_unique<Player>(false, *this);
 }
 
+void GameSystem::clean()
+{
+	//Stuff to run when the game is exited.
+}
+
 void GameSystem::update(const float& dt, sf::RenderWindow& window)
 {
 	sf::Vector2i mousePos = sf::Mouse::getPosition(window);
@@ -69,7 +74,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 	if (_turn == 2 && _player2.get()->getIsAI()) {
 		_ai.takeTurn(_player2.get(), _player1.get(), _board.get());
 		nextTurn();
-		render(window);
+		render(window, game);
 		window.display();
 		return;
 	}
@@ -94,7 +99,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 
 			_sizeDifference["y"] = (float)window.getSize().y / (float)GameParameters::windowHeight;
 
-			render(window);
+			render(window, game);
 			window.display();
 		}
 
@@ -111,7 +116,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 
 					if (_turn == 1) {
 						nextTurn();
-						render(window);
+						render(window, game);
 						window.display();
 					}
 
@@ -124,7 +129,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 
 					if (_turn == 2) {
 						nextTurn();
-						render(window);
+						render(window, game);
 						window.display();
 					}
 
@@ -228,7 +233,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 							i == 1 ? _player2.get() : _player1.get(),
 							*_cardBeingDragged)) {
 
-							render(window);
+							render(window, game);
 							window.display();
 						}
 					}
@@ -262,7 +267,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 										//Translates to player board. Make sure it's a heart or club.
 										if (i == 1 && j == p && _board.get()->getCardCanBePlayedOnBoard(_cardBeingDragged)) {
 											if (_board.get()->playCard(player, opponent, *_cardBeingDragged)) {
-												render(window);
+												render(window, game);
 												window.display();
 											}
 										}
@@ -279,7 +284,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 												*_cardBeingDragged,
 												_board.get()->getFriendlyCards(player)[k])) {
 
-												render(window);
+												render(window, game);
 												window.display();
 											}
 										}
@@ -296,7 +301,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 												*_cardBeingDragged,
 												_board.get()->getEnemyCards(player)[k])) {
 
-												render(window);
+												render(window, game);
 												window.display();
 											}
 										}
@@ -316,7 +321,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 												*_cardBeingDragged,
 												_board.get()->getFriendlyCards(player)[k])) {
 
-												render(window);
+												render(window, game);
 												window.display();
 											}
 										}
@@ -332,7 +337,7 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 												*_cardBeingDragged,
 												_board.get()->getEnemyCards(player)[k])) {
 
-												render(window);
+												render(window, game);
 												window.display();
 											}
 										}
@@ -369,9 +374,62 @@ void GameSystem::update(const float& dt, sf::RenderWindow& window)
 	}
 }
 
-void GameSystem::render(sf::RenderWindow& window)
+void GameSystem::render(sf::RenderWindow& window, gameState state)
 {
-	_board->placeCardsOnBoard(_player1.get(), _player2.get(), window);
+	if (state == game) {
+		_board->placeCardsOnBoard(_player1.get(), _player2.get(), window);
+	}
+	else if (state == menu) {
+
+		// Render and draw game name
+		sf::Text txt;
+		txt.setFont(GameParameters::font);
+		txt.setCharacterSize(32);
+		txt.setPosition(Board::gridToPixels(9, 2));
+		txt.setColor(sf::Color(255, 255, 255));
+		txt.setString("CABARD");
+		window.draw(txt);
+
+		// Render pvp start button
+		sf::RectangleShape startButton;
+		startButton.setPosition(Board::gridToPixels(16, 4));
+		startButton.setSize(Board::gridToPixels(5, 2));
+		startButton.setFillColor(sf::Color::Red);
+		window.draw(startButton);
+
+		_startButton = startButton;
+
+		// Text on start button
+		sf::Text buttonTxt;
+		buttonTxt.setFont(GameParameters::font);
+		buttonTxt.setCharacterSize(16);
+		buttonTxt.setPosition(Board::gridToPixels(16, 5));
+		buttonTxt.setColor(sf::Color(255, 255, 255));
+		buttonTxt.setString("Start PvP");
+		window.draw(buttonTxt);
+
+		// Render ai start button
+		sf::RectangleShape startButtonAi;
+		startButtonAi.setPosition(Board::gridToPixels(3, 4));
+		startButtonAi.setSize(Board::gridToPixels(5, 2));
+		startButtonAi.setFillColor(sf::Color::Blue);
+		window.draw(startButtonAi);
+
+		_startButtonAi = startButtonAi;
+
+		// Render ai start button
+		sf::Text buttonTxtAi;
+		buttonTxt.setFont(GameParameters::font);
+		buttonTxt.setCharacterSize(16);
+		buttonTxt.setPosition(Board::gridToPixels(3, 5));
+		buttonTxt.setColor(sf::Color(255, 255, 255));
+		buttonTxt.setString("Start Ai");
+		window.draw(buttonTxt);
+	}
+	else {
+		//Rendering for game over goes in here
+	}
+	
 }
 
 void GameSystem::nextTurn()
@@ -442,6 +500,7 @@ void GameSystem::nextTurn()
 // Code that is run when event is invoked.
 void GameSystem::playerKilledHandler(int playerNumber) {
 	std::cout << playerNumber << " died" << std::endl;
+	_gameOver = true;
 }
 
 void GameSystem::raiseMaxEnergy() {
@@ -497,6 +556,16 @@ bool GameSystem::getGameOver()
 	return _gameOver;
 }
 
+sf::RectangleShape GameSystem::getStartButton()
+{
+	return _startButton;
+}
+
+sf::RectangleShape GameSystem::getStartButtonAi()
+{
+	return _startButtonAi;
+}
+
 //___________________________//
 //          SETTERS          //
 //___________________________//
@@ -520,3 +589,4 @@ void GameSystem::setGameOver(bool value)
 int GameSystem::_playerNumber = 0;
 int GameSystem::_maxEnergy = GameParameters::startingEnergy;
 std::map<std::string, float> GameSystem::_sizeDifference;
+bool GameSystem::_gameOver = false;
