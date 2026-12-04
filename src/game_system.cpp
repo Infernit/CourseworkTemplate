@@ -428,6 +428,22 @@ void GameSystem::render(sf::RenderWindow& window, gameState state)
 	}
 	else {
 		//Rendering for game over goes in here
+		sf::Text txt;
+		txt.setFont(GameParameters::font);
+		txt.setCharacterSize(32);
+		txt.setPosition(Board::gridToPixels(9, 2));
+		txt.setColor(sf::Color(255, 255, 255));
+		txt.setString("GAME OVER");
+		window.draw(txt);
+
+		// Render back to menu button
+		sf::RectangleShape backToMenuButton;
+		backToMenuButton.setPosition(Board::gridToPixels(3, 4));
+		backToMenuButton.setSize(Board::gridToPixels(5, 2));
+		backToMenuButton.setFillColor(sf::Color::Red);
+		window.draw(backToMenuButton);
+
+		_gameOverButton = backToMenuButton;
 	}
 	
 }
@@ -564,6 +580,11 @@ sf::RectangleShape GameSystem::getStartButton()
 sf::RectangleShape GameSystem::getStartButtonAi()
 {
 	return _startButtonAi;
+}
+
+sf::RectangleShape GameSystem::getGameOverButton()
+{
+	return _gameOverButton;
 }
 
 //___________________________//

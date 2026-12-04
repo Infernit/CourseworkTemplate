@@ -56,6 +56,7 @@ struct GameSystem {
 	static bool getGameOver();
 	sf::RectangleShape getStartButton();
 	sf::RectangleShape getStartButtonAi();
+	sf::RectangleShape getGameOverButton();
 	
 //___________________________//
 //          SETTERS          //
@@ -90,6 +91,7 @@ private:
 
 	sf::RectangleShape _startButton;
 	sf::RectangleShape _startButtonAi;
+	sf::RectangleShape _gameOverButton;
 
 	static bool _gameOver;
 };

@@ -33,6 +33,9 @@ int main()
 	gameState state = game;
 
 	while (window.isOpen()) {
+
+		sf::Vector2i mousePos = sf::Mouse::getPosition(window);
+
 		if (mainMenu) {
 			if (state != menu) {
 				state = menu;
@@ -44,8 +47,6 @@ int main()
 
 
 			while (window.pollEvent(event)) {
-
-				sf::Vector2i mousePos = sf::Mouse::getPosition(window);
 
 				if (event.type == sf::Event::Closed) {
 					window.close();
@@ -86,6 +87,23 @@ int main()
 				window.clear();
 				system.render(window, gameOver);
 				window.display();
+
+				if (event.type == sf::Event::MouseButtonPressed) {
+
+					if (event.mouseButton.button == sf::Mouse::Left) {
+
+						if (system.getGameOverButton().getGlobalBounds().contains(
+							static_cast<float>(mousePos.x),
+							static_cast<float>(mousePos.y))) {
+
+							mainMenu = true;
+							GameSystem::setGameOver(false);
+						}
+
+					}
+
+				}
+
 			}
 
 		}
