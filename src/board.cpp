@@ -1239,9 +1239,9 @@ void Board::placeCardsOnBoard(Player* p1, Player* p2, sf::RenderWindow& window) 
 						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 24));
 
 						//SHOULD SHOW THE SPADE EFFECT BUT CURRENTLY DOESNT WORK.
-						txt.setString(std::to_string((int)(1.f / currentCards[k][j].getDamageDecrease())));
+						txt.setString(std::to_string(currentCards[k][j].getDamageDecrease()));
 						txt.setColor(sf::Color(0, 0, 0, 255));
-						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 9, 33));
+						tile.addCardDescBarSprite(setPositionRelativeToCardDescBar(tile, txt, 2, 33));
 					}
 
 
