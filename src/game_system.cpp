@@ -492,6 +492,11 @@ std::map<std::string, float> GameSystem::getSizeDifference()
 	return _sizeDifference;
 }
 
+bool GameSystem::getGameOver()
+{
+	return _gameOver;
+}
+
 //___________________________//
 //          SETTERS          //
 //___________________________//
@@ -502,6 +507,11 @@ void GameSystem::setMaxEnergy(int value) {
 void GameSystem::setSkipTurn(bool value)
 {
 	_skipNextTurn = value;
+}
+
+void GameSystem::setGameOver(bool value)
+{
+	_gameOver = value;
 }
 
 //___________________________________//

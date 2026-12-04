@@ -117,6 +117,10 @@ int main()
 
 			}
 		}
+		else if (GameSystem::getGameOver()) {
+
+		}
+
 		else {
 			//Calculate dt
 			static sf::Clock clock;

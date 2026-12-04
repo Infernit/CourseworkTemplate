@@ -85,7 +85,18 @@ Board::Board(GameSystem* system)  {
 	endTurnButton.setSize(Board::gridToPixels(2, 1));
 	endTurnButton.setFillColor(sf::Color::Red);
 	GameParameters::p1EndTurnButton = endTurnButton;
-	GameParameters::
+
+	sf::Text endTurnText;
+	endTurnText.setCharacterSize(8);
+	endTurnText.setFont(GameParameters::font);
+	endTurnText.setColor(sf::Color::Black);
+	endTurnText.setString("End Turn");
+	endTurnText.setPosition(sf::Vector2f(1090, 480));
+
+	GameParameters::p1EndTurnText = endTurnText;
+
+	endTurnText.setPosition(sf::Vector2f(1090, 120));
+	GameParameters::p2EndTurnText = endTurnText;
 
 	endTurnButton.setPosition(Board::gridToPixels(16, 1));
 	GameParameters::p2EndTurnButton = endTurnButton;
@@ -1282,6 +1293,9 @@ void Board::renderBoard(Player* p1, Player* p2, sf::RenderWindow& window)
 
 	window.draw(GameParameters::p1EndTurnButton);
 	window.draw(GameParameters::p2EndTurnButton);
+
+	window.draw(GameParameters::p1EndTurnText);
+	window.draw(GameParameters::p2EndTurnText);
 
 	// Text on screen to show turn number and energy
 	sf::Text turnNumberText;

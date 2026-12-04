@@ -44,3 +44,6 @@ sf::Sprite GameParameters::heart;
 sf::Sprite GameParameters::club;
 sf::RectangleShape GameParameters::p1EndTurnButton;
 sf::RectangleShape GameParameters::p2EndTurnButton;
+
+sf::Text GameParameters::p1EndTurnText;
+sf::Text GameParameters::p2EndTurnText;

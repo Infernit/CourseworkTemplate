@@ -47,12 +47,14 @@ struct GameSystem {
 	bool getSkipTurn();
 	Board* getBoard();
 	static std::map<std::string, float> getSizeDifference();
+	static bool getGameOver();
 	
 //___________________________//
 //          SETTERS          //
 //___________________________//
 	static void setMaxEnergy(int value);
 	void setSkipTurn(bool value);
+	static void setGameOver(bool value);
 
 private:
 //___________________________________//
@@ -77,4 +79,6 @@ private:
 	std::vector<Card>* _cardDraggedFrom;
 
 	static std::map<std::string, float> _sizeDifference;
+
+	static bool _gameOver;
 };
